@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forge — Text Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0d18;
+    --bg-2: #0f1326;
+    --panel: rgba(255, 255, 255, 0.035);
+    --panel-border: rgba(255, 255, 255, 0.09);
+    --text: #eef1f8;
+    --muted: #8991ab;
+    --violet: #8b6bff;
+    --cyan: #2dd9ec;
+    --success: #35e0a1;
+    --mono: "SFMono-Regular", Consolas, Menlo, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --display: "Space Grotesk", var(--sans);
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      color-scheme: light;
+      --bg: #f0f1f7;
+      --bg-2: #e7e9f4;
+      --panel: rgba(255, 255, 255, 0.65);
+      --panel-border: rgba(20, 22, 50, 0.08);
+      --text: #14162a;
+      --muted: #5c6079;
+      --violet: #6a3dff;
+      --cyan: #0a90a8;
+      --success: #0c9e6e;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Ambient animated backdrop ---------- */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .backdrop .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.35;
+    will-change: transform;
+  }
+  .blob.b1 {
+    width: 520px; height: 520px;
+    top: -180px; left: -120px;
+    background: radial-gradient(circle at 30% 30%, var(--violet), transparent 70%);
+    animation: drift1 26s ease-in-out infinite;
+  }
+  .blob.b2 {
+    width: 460px; height: 460px;
+    top: 20%; right: -160px;
+    background: radial-gradient(circle at 60% 40%, var(--cyan), transparent 70%);
+    animation: drift2 32s ease-in-out infinite;
+  }
+  .blob.b3 {
+    width: 380px; height: 380px;
+    bottom: -140px; left: 30%;
+    background: radial-gradient(circle at 50% 50%, var(--violet), transparent 70%);
+    opacity: 0.22;
+    animation: drift3 38s ease-in-out infinite;
+  }
+  @keyframes drift1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(60px, 50px) scale(1.08); }
+  }
+  @keyframes drift2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(-50px, 40px) scale(1.05); }
+  }
+  @keyframes drift3 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(40px, -30px) scale(1.1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .blob { animation: none !important; }
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 56px 24px 64px;
+  }
+
+  /* ---------- Hero ---------- */
+  header.hero {
+    margin-bottom: 36px;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: reveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes reveal {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+    letter-spacing: 0.01em;
+  }
+  .kicker .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 10px var(--success);
+  }
+  h1.title {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(2rem, 5vw, 2.9rem);
+    line-height: 1.08;
+    margin: 0 0 12px;
+    background: linear-gradient(100deg, var(--text) 30%, var(--violet) 70%, var(--cyan) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    max-width: 14ch;
+  }
+  p.sub {
+    color: var(--muted);
+    font-size: 1.02rem;
+    line-height: 1.6;
+    max-width: 52ch;
+    margin: 0;
+  }
+
+  /* ---------- Tabs ---------- */
+  .tabbar {
+    position: relative;
+    display: inline-flex;
+    gap: 4px;
+    margin: 32px 0 22px;
+    padding: 5px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .tab-btn {
+    position: relative;
+    z-index: 2;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 9px 18px;
+    font-family: var(--sans);
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: 9px;
+    transition: color 0.25s ease;
+    white-space: nowrap;
+  }
+  .tab-btn.active { color: var(--bg); }
+  .tab-indicator {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    border-radius: 9px;
+    background: linear-gradient(120deg, var(--violet), var(--cyan));
+    z-index: 1;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 18px -4px rgba(139, 107, 255, 0.55);
+  }
+
+  .page { display: none; }
+  .page.active {
+    display: block;
+    animation: fadeIn 0.35s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---------- Panel ---------- */
+  .panel {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 24px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 20px 50px -24px rgba(0,0,0,0.6);
+  }
+
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.83rem;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
+    background: rgba(255,255,255,0.02);
+    transition: border-color 0.2s ease, color 0.2s ease;
+    user-select: none;
+  }
+  .chip:hover { border-color: rgba(139,107,255,0.4); color: var(--text); }
+  .chip input { accent-color: var(--violet); cursor: pointer; }
+  .chip.has-check:has(input:checked) {
+    color: var(--text);
+    border-color: var(--violet);
+    background: rgba(139,107,255,0.08);
+  }
+
+  .filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .text-field {
+    flex: 1;
+    min-width: 180px;
+    background: rgba(0,0,0,0.18);
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 0.88rem;
+    font-family: var(--sans);
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .text-field:focus {
+    border-color: var(--violet);
+    box-shadow: 0 0 0 3px rgba(139,107,255,0.18);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .field-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: var(--mono);
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 300px;
+    resize: vertical;
+    background: rgba(0,0,0,0.22);
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 14px;
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    line-height: 1.55;
+    outline: none;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  textarea:focus {
+    border-color: var(--violet);
+    box-shadow: 0 0 0 3px rgba(139,107,255,0.15);
+  }
+  textarea::placeholder { color: rgba(137,145,171,0.55); }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  button.btn {
+    position: relative;
+    background: linear-gradient(120deg, var(--violet), var(--cyan));
+    color: #0a0d18;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    font-family: var(--sans);
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    box-shadow: 0 8px 24px -10px rgba(139,107,255,0.6);
+  }
+  button.btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 28px -8px rgba(139,107,255,0.75);
+  }
+  button.btn:active { transform: translateY(0); }
+
+  button.secondary {
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    font-family: var(--sans);
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.18s ease, background 0.2s ease;
+  }
+  button.secondary:hover {
+    border-color: var(--violet);
+    background: rgba(139,107,255,0.08);
+    transform: translateY(-1px);
+  }
+
+  .stats {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-top: 14px;
+    font-family: var(--mono);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stats::before {
+    content: "";
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--cyan);
+    flex-shrink: 0;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin-top: 40px;
+    font-family: var(--mono);
+  }
+
+  /* visible keyboard focus for a11y */
+  button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="backdrop">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker"><span class="dot"></span> runs locally · nothing is uploaded</div>
+    <h1 class="title">Forge your text, instantly clean.</h1>
+    <p class="sub">Three small utilities for messy lists — deduplicate lines, pull out emails, and tidy up sub-domains. Everything happens in your browser.</p>
+  </header>
+
+  <nav class="tabbar" id="tabbar">
+    <div class="tab-indicator" id="tabIndicator"></div>
+    <button class="tab-btn active" data-page="dedupe">Remove Duplicates</button>
+    <button class="tab-btn" data-page="emails">Email Extractor</button>
+    <button class="tab-btn" data-page="subdomains">Clean Sub-Domains</button>
+  </nav>
+
+  <!-- ===================== PAGE 1: Remove Duplicate Lines ===================== -->
+  <div class="page active" id="page-dedupe">
+    <div class="panel">
+      <div class="options">
+        <label class="chip has-check"><input type="checkbox" id="d-trimLines" checked> Trim whitespace</label>
+        <label class="chip has-check"><input type="checkbox" id="d-caseInsensitive"> Case-insensitive</label>
+        <label class="chip has-check"><input type="checkbox" id="d-ignoreBlank" checked> Ignore blanks</label>
+        <label class="chip has-check"><input type="checkbox" id="d-sortOutput"> Sort A–Z</label>
+      </div>
+
+      <div class="grid">
+        <div>
+          <div class="field-label"><span>input</span></div>
+          <textarea id="d-input" placeholder="Paste your lines here..."></textarea>
+        </div>
+        <div>
+          <div class="field-label"><span>output</span></div>
+          <textarea id="d-output" readonly placeholder="Result appears here..."></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="d-processBtn">Remove Duplicates</button>
+        <button class="secondary" id="d-copyBtn">Copy Output</button>
+        <button class="secondary" id="d-downloadBtn">Download .txt</button>
+        <button class="secondary" id="d-clearBtn">Clear</button>
+      </div>
+
+      <div class="stats" id="d-stats"></div>
+    </div>
+  </div>
+
+  <!-- ===================== PAGE 2: Email Extractor ===================== -->
+  <div class="page" id="page-emails">
+    <div class="panel">
+      <div class="options">
+        <label class="chip has-check"><input type="checkbox" id="e-uniqueOnly" checked> Unique only</label>
+        <label class="chip has-check"><input type="checkbox" id="e-lowercase" checked> Lowercase</label>
+        <label class="chip has-check"><input type="checkbox" id="e-sortOutput" checked> Sort A–Z</label>
+      </div>
+
+      <div class="grid">
+        <div>
+          <div class="field-label"><span>input</span></div>
+          <textarea id="e-input" placeholder="Paste text containing emails..."></textarea>
+        </div>
+        <div>
+          <div class="field-label"><span>output</span></div>
+          <textarea id="e-output" readonly placeholder="Emails found will appear here..."></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="e-processBtn">Extract Emails</button>
+        <button class="secondary" id="e-copyBtn">Copy Output</button>
+        <button class="secondary" id="e-downloadBtn">Download .txt</button>
+        <button class="secondary" id="e-downloadCsvBtn">Download .csv</button>
+        <button class="secondary" id="e-clearBtn">Clear</button>
+      </div>
+
+      <div class="stats" id="e-stats"></div>
+    </div>
+  </div>
+
+  <!-- ===================== PAGE 3: Clean Sub-Domains ===================== -->
+  <div class="page" id="page-subdomains">
+    <div class="panel">
+      <div class="options">
+        <label class="chip has-check"><input type="checkbox" id="s-stripProtocol" checked> Strip protocol</label>
+        <label class="chip has-check"><input type="checkbox" id="s-stripWww" checked> Strip "www."</label>
+        <label class="chip has-check"><input type="checkbox" id="s-stripPath" checked> Strip path / port</label>
+        <label class="chip has-check"><input type="checkbox" id="s-lowercase" checked> Lowercase</label>
+        <label class="chip has-check"><input type="checkbox" id="s-uniqueOnly" checked> Unique only</label>
+        <label class="chip has-check"><input type="checkbox" id="s-sortOutput" checked> Sort A–Z</label>
+      </div>
+
+      <div class="filter-row">
+        <label class="chip has-check"><input type="checkbox" id="s-containsEnabled"> Only keep lines containing</label>
+        <input type="text" id="s-containsWord" class="text-field" placeholder="e.g. api, shop, dev...">
+        <label class="chip has-check"><input type="checkbox" id="s-containsCase"> Match case</label>
+      </div>
+
+      <div class="grid">
+        <div>
+          <div class="field-label"><span>input</span><span>one URL / sub-domain per line</span></div>
+          <textarea id="s-input" placeholder="https://api.example.com/v1/login&#10;www.shop.example.com&#10;dev.example.com:8080/test&#10;mail.example.com"></textarea>
+        </div>
+        <div>
+          <div class="field-label"><span>output</span></div>
+          <textarea id="s-output" readonly placeholder="Result appears here..."></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="s-processBtn">Clean Sub-Domains</button>
+        <button class="secondary" id="s-copyBtn">Copy Output</button>
+        <button class="secondary" id="s-downloadBtn">Download .txt</button>
+        <button class="secondary" id="s-clearBtn">Clear</button>
+      </div>
+
+      <div class="stats" id="s-stats"></div>
+    </div>
+  </div>
+
+  <footer>forge · free · offline · no data leaves your browser</footer>
+</div>
+
+<script>
+  // ---------- Tab switching with sliding indicator ----------
+  const tabbar = document.getElementById('tabbar');
+  const indicator = document.getElementById('tabIndicator');
+  const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+
+  function moveIndicator(btn, animate = true) {
+    indicator.style.transition = animate
+      ? 'transform 0.35s cubic-bezier(0.16,1,0.3,1), width 0.35s cubic-bezier(0.16,1,0.3,1)'
+      : 'none';
+    indicator.style.width = btn.offsetWidth + 'px';
+    indicator.style.transform = `translateX(${btn.offsetLeft - 5}px)`;
+  }
+
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabButtons.forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('page-' + btn.dataset.page).classList.add('active');
+      moveIndicator(btn);
+    });
+  });
+
+  window.addEventListener('load', () => moveIndicator(tabButtons[0], false));
+  window.addEventListener('resize', () => {
+    const active = tabButtons.find(b => b.classList.contains('active'));
+    moveIndicator(active, false);
+  });
+
+  function flashButton(id, text) {
+    const btn = document.getElementById(id);
+    const original = btn.textContent;
+    btn.textContent = text;
+    setTimeout(() => btn.textContent = original, 1200);
+  }
+
+  function downloadBlob(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ===================== Remove Duplicate Lines logic =====================
+  (function () {
+    const input = document.getElementById('d-input');
+    const output = document.getElementById('d-output');
+    const stats = document.getElementById('d-stats');
+
+    function process() {
+      const trim = document.getElementById('d-trimLines').checked;
+      const caseInsensitive = document.getElementById('d-caseInsensitive').checked;
+      const ignoreBlank = document.getElementById('d-ignoreBlank').checked;
+      const sortOutput = document.getElementById('d-sortOutput').checked;
+
+      let lines = input.value.split(/\r\n|\r|\n/);
+      const originalCount = lines.length;
+
+      if (trim) lines = lines.map(l => l.trim());
+      if (ignoreBlank) lines = lines.filter(l => l.length > 0);
+
+      const seen = new Set();
+      const result = [];
+      for (const line of lines) {
+        const key = caseInsensitive ? line.toLowerCase() : line;
+        if (!seen.has(key)) {
+          seen.add(key);
+          result.push(line);
+        }
+      }
+
+      if (sortOutput) result.sort((a, b) => a.localeCompare(b));
+
+      output.value = result.join('\n');
+      stats.textContent = `${originalCount} lines in → ${result.length} unique out (${originalCount - result.length} removed)`;
+    }
+
+    document.getElementById('d-processBtn').addEventListener('click', process);
+
+    document.getElementById('d-copyBtn').addEventListener('click', async () => {
+      if (!output.value) return;
+      try {
+        await navigator.clipboard.writeText(output.value);
+        flashButton('d-copyBtn', 'Copied!');
+      } catch (e) {
+        output.select();
+        document.execCommand('copy');
+        flashButton('d-copyBtn', 'Copied!');
+      }
+    });
+
+    document.getElementById('d-downloadBtn').addEventListener('click', () => {
+      if (!output.value) return;
+      downloadBlob(output.value, 'deduplicated-lines.txt', 'text/plain');
+    });
+
+    document.getElementById('d-clearBtn').addEventListener('click', () => {
+      input.value = '';
+      output.value = '';
+      stats.textContent = '';
+    });
+
+    let debounceTimer;
+    document.querySelectorAll('#page-dedupe input').forEach(el => {
+      el.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(process, 250);
+      });
+      el.addEventListener('change', process);
+    });
+  })();
+
+  // ===================== Email Extractor logic =====================
+  (function () {
+    const input = document.getElementById('e-input');
+    const output = document.getElementById('e-output');
+    const stats = document.getElementById('e-stats');
+
+    const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+
+    function process() {
+      const uniqueOnly = document.getElementById('e-uniqueOnly').checked;
+      const lowercase = document.getElementById('e-lowercase').checked;
+      const sortOutput = document.getElementById('e-sortOutput').checked;
+
+      const text = input.value;
+      let matches = text.match(EMAIL_REGEX) || [];
+
+      if (lowercase) matches = matches.map(m => m.toLowerCase());
+
+      let result = matches;
+      if (uniqueOnly) result = [...new Set(matches)];
+      if (sortOutput) result.sort((a, b) => a.localeCompare(b));
+
+      output.value = result.join('\n');
+      stats.textContent = `${matches.length} match${matches.length === 1 ? '' : 'es'} found` +
+        (uniqueOnly ? ` · ${result.length} unique` : '');
+    }
+
+    document.getElementById('e-processBtn').addEventListener('click', process);
+
+    document.getElementById('e-copyBtn').addEventListener('click', async () => {
+      if (!output.value) return;
+      try {
+        await navigator.clipboard.writeText(output.value);
+        flashButton('e-copyBtn', 'Copied!');
+      } catch (e) {
+        output.select();
+        document.execCommand('copy');
+        flashButton('e-copyBtn', 'Copied!');
+      }
+    });
+
+    document.getElementById('e-downloadBtn').addEventListener('click', () => {
+      if (!output.value) return;
+      downloadBlob(output.value, 'extracted-emails.txt', 'text/plain');
+    });
+
+    document.getElementById('e-downloadCsvBtn').addEventListener('click', () => {
+      if (!output.value) return;
+      const rows = ['email', ...output.value.split('\n')].join('\n');
+      downloadBlob(rows, 'extracted-emails.csv', 'text/csv');
+    });
+
+    document.getElementById('e-clearBtn').addEventListener('click', () => {
+      input.value = '';
+      output.value = '';
+      stats.textContent = '';
+    });
+
+    let debounceTimer;
+    document.querySelectorAll('#page-emails input').forEach(el => {
+      el.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(process, 250);
+      });
+      el.addEventListener('change', process);
+    });
+  })();
+
+  // ===================== Clean Sub-Domains logic =====================
+  (function () {
+    const input = document.getElementById('s-input');
+    const output = document.getElementById('s-output');
+    const stats = document.getElementById('s-stats');
+
+    function cleanLine(raw, opts) {
+      let line = raw.trim();
+      if (!line) return '';
+
+      if (opts.stripProtocol) {
+        line = line.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '');
+      }
+      if (opts.stripPath) {
+        line = line.split(/[\/\s?#]/)[0];
+        line = line.replace(/:\d+$/, '');
+      }
+      if (opts.stripWww) {
+        line = line.replace(/^www\./i, '');
+      }
+      line = line.replace(/^[^@]*@/, '');
+
+      if (opts.lowercase) line = line.toLowerCase();
+
+      return line.trim();
+    }
+
+    function process() {
+      const opts = {
+        stripProtocol: document.getElementById('s-stripProtocol').checked,
+        stripWww: document.getElementById('s-stripWww').checked,
+        stripPath: document.getElementById('s-stripPath').checked,
+        lowercase: document.getElementById('s-lowercase').checked,
+      };
+      const uniqueOnly = document.getElementById('s-uniqueOnly').checked;
+      const sortOutput = document.getElementById('s-sortOutput').checked;
+      const containsEnabled = document.getElementById('s-containsEnabled').checked;
+      const containsCase = document.getElementById('s-containsCase').checked;
+      let containsWord = document.getElementById('s-containsWord').value.trim();
+
+      const rawLines = input.value.split(/\r\n|\r|\n/);
+      const originalCount = rawLines.filter(l => l.trim().length > 0).length;
+
+      let lines = rawLines.map(l => cleanLine(l, opts)).filter(l => l.length > 0);
+
+      if (containsEnabled && containsWord) {
+        const needle = containsCase ? containsWord : containsWord.toLowerCase();
+        lines = lines.filter(l => {
+          const hay = containsCase ? l : l.toLowerCase();
+          return hay.includes(needle);
+        });
+      }
+
+      let result = lines;
+      if (uniqueOnly) result = [...new Set(result)];
+      if (sortOutput) result.sort((a, b) => a.localeCompare(b));
+
+      output.value = result.join('\n');
+      stats.textContent = `${originalCount} lines in → ${result.length} out` +
+        (containsEnabled && containsWord ? ` · contains "${containsWord}"` : '');
+    }
+
+    document.getElementById('s-processBtn').addEventListener('click', process);
+
+    document.getElementById('s-copyBtn').addEventListener('click', async () => {
+      if (!output.value) return;
+      try {
+        await navigator.clipboard.writeText(output.value);
+        flashButton('s-copyBtn', 'Copied!');
+      } catch (e) {
+        output.select();
+        document.execCommand('copy');
+        flashButton('s-copyBtn', 'Copied!');
+      }
+    });
+
+    document.getElementById('s-downloadBtn').addEventListener('click', () => {
+      if (!output.value) return;
+      downloadBlob(output.value, 'cleaned-subdomains.txt', 'text/plain');
+    });
+
+    document.getElementById('s-clearBtn').addEventListener('click', () => {
+      input.value = '';
+      output.value = '';
+      stats.textContent = '';
+    });
+
+    let debounceTimer;
+    document.querySelectorAll('#page-subdomains input').forEach(el => {
+      el.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(process, 250);
+      });
+      el.addEventListener('change', process);
+    });
+  })();
+</script>
+</body>
+</html>
