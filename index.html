@@ -105,6 +105,159 @@
   .f-none[hidden] { display: none; }
 
   button:focus-visible, input:focus-visible, textarea:focus-visible, .f-item:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  /* ---------- Encoded-Word Tool (scoped) ---------- */
+#page-encword {
+  --card: var(--panel); --border: var(--panel-border); --accent: var(--violet); --accent-text: #0a0d18;
+  --accent-weak: rgba(139,107,255,0.16); --field: rgba(127,127,127,0.14); --flash: rgba(139,107,255,0.3);
+  --code: var(--success); --err: #ff9a92; --shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 20px 50px -24px rgba(0,0,0,0.6);
+  --k-utf8: #8b6bff; --k-ascii: #94a3b8; --k-latin1: #fbbf24; --k-map: #2dd4bf; --k-multi: #f472b6; --c-b: #a78bfa; --c-q: #fb923c;
+}
+@keyframes shine { to { background-position: 300% 0; } }
+#page-encword .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px;
+    margin-bottom: 18px; box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    animation: fadeUp 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--d, 0) * 120ms + 80ms);
+  }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+#page-encword .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+#page-encword h2 { margin: 0; font-size: 1.05rem; font-weight: 650; }
+#page-encword .summary { color: var(--muted); font-size: 0.85rem; }
+#page-encword .summary.tick { animation: tick 0.5s ease; }
+@keyframes tick { 0% { opacity: 0; transform: translateY(4px); } 100% { opacity: 1; transform: none; } }
+#page-encword label.field { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+#page-encword textarea, #page-encword select, #page-encword input[type="number"] {
+    width: 100%; font: inherit; color: var(--text); background: var(--field);
+    border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+    transition: border-color 0.2s, box-shadow 0.25s, background 0.2s;
+  }
+#page-encword textarea { resize: vertical; min-height: 92px; }
+#page-encword textarea:hover, #page-encword select:hover, #page-encword input[type="number"]:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+#page-encword textarea:focus, #page-encword select:focus, #page-encword input[type="number"]:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-weak);
+  }
+#page-encword .row { display: grid; grid-template-columns: 1.5fr 1.2fr 0.8fr; gap: 12px; margin: 14px 0 6px; }
+@media (max-width: 640px) {
+#page-encword .row { grid-template-columns: 1fr 1fr; }
+#page-encword .row > :first-child { grid-column: 1 / -1; }
+}
+#page-encword .switch { display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; cursor: pointer; font-size: 0.92rem; user-select: none; }
+#page-encword .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#page-encword .track {
+    position: relative; width: 40px; height: 24px; border-radius: 999px; background: var(--border);
+    transition: background 0.25s; flex: none;
+  }
+#page-encword .track::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: transform 0.28s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+#page-encword .switch input:checked + .track { background: var(--accent); }
+#page-encword .switch input:checked + .track::after { transform: translateX(16px); }
+#page-encword .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 3px; }
+#page-encword .tablewrap { overflow-x: auto; margin: 0 -6px; padding: 0 6px; }
+#page-encword table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+#page-encword th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 8px; white-space: nowrap; }
+#page-encword td { padding: 9px 8px; border-top: 1px solid var(--border); vertical-align: top; }
+#page-encword tbody tr { transition: background 0.2s; }
+#page-encword tbody tr:hover { background: var(--accent-weak); }
+#page-encword tr.enter { animation: rowIn 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes rowIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+#page-encword td.code {
+    font: 0.82rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    word-break: break-all; white-space: pre-wrap; min-width: 220px; color: var(--code); border-radius: 6px;
+  }
+#page-encword td.code.na { font-family: inherit; font-size: 0.85rem; color: var(--muted); font-style: italic; }
+#page-encword td.code.flash { animation: flash 0.9s ease-out; }
+@keyframes flash { 0% { background: var(--flash); } 100% { background: transparent; } }
+#page-encword td.cs { font-weight: 600; white-space: nowrap; }
+#page-encword td.len { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#page-encword .badge { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 1px 9px; border-radius: 999px; background: var(--accent-weak); color: var(--accent); }
+#page-encword .best {
+    display: inline-block; margin-left: 8px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em;
+    padding: 1px 9px; border-radius: 999px; color: #fff; text-transform: uppercase;
+    background: linear-gradient(90deg, #2457d6, #a855f7, #14b8a6, #2457d6); background-size: 300% 100%;
+    animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both, shine 3s linear infinite;
+  }
+#page-encword .best[hidden] { display: none; }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+#page-encword .ew-btn {
+    appearance: none; font: inherit; font-size: 0.85rem; cursor: pointer; color: var(--text);
+    background: var(--field); border: 1px solid var(--border); border-radius: 9px; padding: 4px 12px; white-space: nowrap;
+    transition: transform 0.15s, background 0.2s, border-color 0.2s, color 0.2s;
+  }
+#page-encword .ew-btn:hover { transform: translateY(-1px); border-color: var(--accent); background: var(--accent-weak); }
+#page-encword .ew-btn:active { transform: scale(0.95); }
+#page-encword .ew-btn.done { background: var(--accent); color: var(--accent-text); border-color: var(--accent); animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+#page-encword .ew-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#page-encword .ew-btn[hidden] { display: none; }
+#page-encword .empty { text-align: center; color: var(--muted); padding: 26px 8px 12px; animation: tick 0.5s ease; }
+#page-encword .empty[hidden] { display: none; }
+@media (max-width: 640px) {
+#page-encword thead { display: none; }
+#page-encword tbody tr { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 2px 10px; padding: 10px 2px; border-top: 1px solid var(--border); }
+#page-encword td { border: 0; padding: 0; }
+#page-encword td.cs { grid-column: 1; }
+#page-encword td.enc { grid-column: 2; }
+#page-encword td.len { grid-column: 3; text-align: right; }
+#page-encword td.cp { grid-column: 4; }
+#page-encword td.res { grid-column: 1 / -1; grid-row: 2; min-width: 0; padding-top: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+#page-encword, #page-encword *, #page-encword *::before, #page-encword *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+#page-encword .card { transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s; position: relative; }
+#page-encword .card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(20,20,15,.06), 0 22px 44px -14px rgba(36, 87, 214, 0.35); }
+#page-encword .card::before {
+    content: ""; position: absolute; inset: -1px; border-radius: 19px; padding: 1.5px; pointer-events: none;
+    background: linear-gradient(120deg, var(--accent), #a855f7, #ec4899, #f59e0b, #14b8a6, var(--accent));
+    background-size: 300% 100%; animation: shine 6s linear infinite;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: 0; transition: opacity 0.35s;
+  }
+#page-encword .card:focus-within::before, #page-encword .card:hover::before { opacity: 0.85; }
+#page-encword h2 { display: inline-flex; align-items: center; gap: 8px; }
+#page-encword h2::before {
+    content: ""; width: 9px; height: 9px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #a855f7); animation: pulse 2.4s ease-in-out infinite;
+  }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--accent-weak); transform: scale(1); } 50% { box-shadow: 0 0 0 7px transparent; transform: scale(1.2); } }
+#page-encword textarea:focus, #page-encword select:focus, #page-encword input[type="number"]:focus { box-shadow: 0 0 0 4px var(--accent-weak), 0 8px 22px -10px var(--accent); }
+#page-encword .switch input:checked + .track { background: linear-gradient(90deg, var(--accent), #a855f7); box-shadow: 0 0 14px -2px var(--accent); }
+#page-encword td.cs { display: table-cell; }
+#page-encword .ew-chip { display: inline-flex; align-items: center; gap: 8px; }
+#page-encword .ew-chip::before {
+    content: ""; width: 10px; height: 10px; border-radius: 3px; flex: none; background: var(--kc, var(--accent));
+    box-shadow: 0 0 10px -1px var(--kc, var(--accent)); transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+#page-encword tbody tr:hover .ew-chip::before { transform: rotate(135deg) scale(1.25); border-radius: 50%; }
+#page-encword tbody tr { box-shadow: inset 0 0 0 0 var(--kc, var(--accent)); transition: background 0.2s, box-shadow 0.25s; }
+#page-encword tbody tr:hover { box-shadow: inset 4px 0 0 0 var(--kc, var(--accent)); }
+#page-encword .badge[data-m="B"] { background: color-mix(in srgb, var(--c-b) 16%, transparent); color: var(--c-b); }
+#page-encword .badge[data-m="Q"] { background: color-mix(in srgb, var(--c-q) 16%, transparent); color: var(--c-q); }
+#page-encword tr.is-best { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); }
+#page-encword tr.is-best td.len .num { animation: glow 2s ease-in-out infinite; font-weight: 700; }
+@keyframes glow { 0%, 100% { text-shadow: 0 0 0 transparent; } 50% { text-shadow: 0 0 12px var(--accent); } }
+#page-encword .bar { display: block; height: 4px; width: 100%; min-width: 56px; border-radius: 99px; background: var(--border); margin-top: 5px; overflow: hidden; }
+#page-encword .bar i {
+    display: block; height: 100%; width: 0; border-radius: inherit; transition: width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+    background: linear-gradient(90deg, var(--k-map), var(--accent), #a855f7, #ec4899); background-size: 200% 100%;
+    animation: shine 4s linear infinite;
+  }
+#page-encword .ew-btn { position: relative; overflow: hidden; }
+#page-encword .ew-btn::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), var(--accent) 0%, transparent 60%);
+    opacity: 0; transform: scale(0.2);
+  }
+#page-encword .ew-btn.rip::after { animation: ripple 0.55s ease-out; }
+@keyframes ripple { 0% { opacity: 0.45; transform: scale(0.2); } 100% { opacity: 0; transform: scale(2.4); } }
+#page-encword .ew-btn.done { background: linear-gradient(90deg, #14b8a6, var(--accent)); }
+#page-encword tr.leaving { animation: rowOut 0.25s ease-in both; }
+@keyframes rowOut { to { opacity: 0; transform: translateX(14px); } }
 </style>
 </head>
 <body>
@@ -115,7 +268,7 @@
   <header class="hero">
     <div class="kicker"><span class="dot"></span> runs locally · nothing is uploaded</div>
     <h1 class="title">Forge your text, instantly clean.</h1>
-    <p class="sub">Small utilities for messy lists and fun text — deduplicate lines, pull out emails, tidy up sub-domains, and generate stylish fonts. Everything happens in your browser.</p>
+    <p class="sub">Small utilities for messy lists and fun text — deduplicate lines, pull out emails, tidy up sub-domains, generate stylish fonts, and encode text as MIME encoded-words. Everything happens in your browser.</p>
   </header>
 
   <nav class="tabbar" id="tabbar">
@@ -124,6 +277,7 @@
     <button class="tab-btn" data-page="emails">Email Extractor</button>
     <button class="tab-btn" data-page="subdomains">Clean Sub-Domains</button>
     <button class="tab-btn" data-page="fonts">Font Generator</button>
+    <button class="tab-btn" data-page="encword">Encoded-Word</button>
   </nav>
 
   <div class="page active" id="page-dedupe">
@@ -208,6 +362,52 @@
       <div class="fgrid" id="f-grid"></div>
       <div class="f-none" id="f-none" hidden>Type something above to see it in every style.</div>
     </div>
+  </div>
+
+  <div class="page" id="page-encword">
+  <section class="card" style="--d:0">
+    <h2 style="margin-bottom:14px">Text to encode</h2>
+    <label class="field" for="in">Your text</label>
+    <textarea id="in" spellcheck="false" placeholder="Type or paste text&hellip;">வணக்கம் உலகம்</textarea>
+
+    <div class="row">
+      <div>
+        <label class="field" for="charset">Charset</label>
+        <select id="charset"></select>
+      </div>
+      <div>
+        <label class="field" for="mode">Encoding</label>
+        <select id="mode">
+          <option value="both">Both &mdash; B and Q</option>
+          <option value="B">B &mdash; Base64</option>
+          <option value="Q">Q &mdash; Quoted-Printable</option>
+        </select>
+      </div>
+      <div>
+        <label class="field" for="max">Max word length</label>
+        <input id="max" type="number" min="10" max="998" value="75" inputmode="numeric">
+      </div>
+    </div>
+
+    <label class="switch">
+      <input type="checkbox" id="fold"><span class="track"></span>
+      <span>Fold long results (CRLF + space)</span>
+    </label>
+  </section>
+
+  <section class="card" style="--d:1">
+    <div class="head">
+      <h2>Every charset &times; encoding</h2>
+      <span class="summary" id="summary" aria-live="polite"></span>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Charset</th><th>Enc.</th><th>Result</th><th>Length</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>Type some text above to see every charset &times; encoding.</div>
+  </section>
   </div>
 
   <footer>forge · free · offline · no data leaves your browser</footer>
@@ -529,6 +729,305 @@
     $('f-input').addEventListener('input', render);
     render();
   })();
+</script>
+<script id="core">
+(function (root) {
+  'use strict';
+
+  const Q_SAFE = new Set(
+    Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!*+-/').map((c) => c.charCodeAt(0))
+  );
+  const utf8 = new TextEncoder();
+
+  class CodecError extends Error {}
+
+  // Charsets we can encode to. Legacy tables are derived from the browser's own decoder.
+  const CHARSETS = [
+    { label: 'UTF-8',        dec: 'utf-8',        kind: 'utf8' },
+    { label: 'US-ASCII',     dec: 'windows-1252', kind: 'ascii' },
+    { label: 'ISO-8859-1',   dec: 'windows-1252', kind: 'latin1' },
+    { label: 'windows-1252', dec: 'windows-1252', kind: 'map' },
+    { label: 'ISO-8859-2',   dec: 'iso-8859-2',   kind: 'map' },
+    { label: 'ISO-8859-15',  dec: 'iso-8859-15',  kind: 'map' },
+    { label: 'windows-1250', dec: 'windows-1250', kind: 'map' },
+    { label: 'windows-1251', dec: 'windows-1251', kind: 'map' },
+    { label: 'KOI8-R',       dec: 'koi8-r',       kind: 'map' },
+    { label: 'Shift_JIS',    dec: 'shift_jis',    kind: 'multi' },
+    { label: 'EUC-JP',       dec: 'euc-jp',       kind: 'multi' },
+    { label: 'EUC-KR',       dec: 'euc-kr',       kind: 'multi' },
+    { label: 'GBK',          dec: 'gbk',          kind: 'multi' },
+    { label: 'Big5',         dec: 'big5',         kind: 'multi' }
+  ];
+
+  function byLabel(label) {
+    const found = CHARSETS.find((c) => c.label.toLowerCase() === String(label).toLowerCase());
+    if (!found) throw new CodecError('Unsupported charset: ' + label);
+    return found;
+  }
+
+  const mapCache = {};
+  function charMap(cs) {
+    if (mapCache[cs.label]) return mapCache[cs.label];
+    const dec = new TextDecoder(cs.dec, { fatal: true });
+    const map = new Map();
+    const tryBytes = (arr) => {
+      try {
+        const s = dec.decode(Uint8Array.from(arr));
+        if (s.length && Array.from(s).length === 1 && !map.has(s)) map.set(s, arr);
+      } catch (e) { /* not a valid sequence */ }
+    };
+    for (let a = 0; a < 256; a++) tryBytes([a]);
+    if (cs.kind === 'multi') {
+      for (let a = 0x81; a <= 0xFE; a++) for (let b = 0x40; b <= 0xFE; b++) tryBytes([a, b]);
+    }
+    return (mapCache[cs.label] = map);
+  }
+
+  function charBytes(ch, cs) {
+    const c = ch.codePointAt(0);
+    switch (cs.kind) {
+      case 'utf8':   return Array.from(utf8.encode(ch));
+      case 'ascii':  return c < 128 ? [c] : null;
+      case 'latin1': return c < 256 ? [c] : null;
+      default:       return charMap(cs).get(ch) || null;
+    }
+  }
+
+  const bLen = (bytes) => 4 * Math.ceil(bytes.length / 3);
+  const qLen = (bytes) => bytes.reduce((n, b) => n + (Q_SAFE.has(b) || b === 0x20 ? 1 : 3), 0);
+
+  function payload(bytes, mode) {
+    if (mode === 'B') return btoa(String.fromCharCode.apply(null, bytes));
+    return bytes.map((b) => {
+      if (Q_SAFE.has(b)) return String.fromCharCode(b);
+      if (b === 0x20) return '_';
+      return '=' + (b < 16 ? '0' : '') + b.toString(16).toUpperCase();
+    }).join('');
+  }
+
+  // Encodes `text` as one or more encoded-words of at most `maxLength` characters,
+  // splitting between characters, never inside one.
+  function encodeWords(text, options) {
+    const o = Object.assign({ charset: 'UTF-8', encoding: 'B', maxLength: 75, separator: ' ' }, options);
+    const cs = byLabel(o.charset);
+    const mode = String(o.encoding).toUpperCase();
+    if (mode !== 'B' && mode !== 'Q') throw new CodecError('Encoding must be B or Q.');
+
+    const per = [];
+    for (const ch of text) {
+      const bytes = charBytes(ch, cs);
+      if (!bytes) throw new CodecError('Cannot represent \u201c' + ch + '\u201d in ' + cs.label + '.');
+      per.push(bytes);
+    }
+
+    const lenOf = mode === 'B' ? bLen : qLen;
+    const available = o.maxLength - (cs.label.length + 7); // "=?" label "?" X "?" ... "?="
+    const chunks = [];
+    let cur = [];
+    for (const bytes of per) {
+      if (lenOf(bytes) > available) {
+        throw new CodecError('Max length ' + o.maxLength + ' is too small for ' + cs.label + '.');
+      }
+      const cand = cur.concat(bytes);
+      if (lenOf(cand) <= available) cur = cand;
+      else { chunks.push(cur); cur = bytes; }
+    }
+    if (cur.length) chunks.push(cur);
+
+    return chunks.map((c) => '=?' + cs.label + '?' + mode + '?' + payload(c, mode) + '?=').join(o.separator);
+  }
+
+  // Every charset x encoding combination. Failures become rows with an `error`.
+  function compareModes(text, labels, modes, options) {
+    const rows = [];
+    labels.forEach((label) => modes.forEach((mode) => {
+      try {
+        rows.push({ charset: label, mode, encoded: encodeWords(text, Object.assign({}, options, { charset: label, encoding: mode })), error: null });
+      } catch (e) {
+        if (!(e instanceof CodecError)) throw e;
+        rows.push({ charset: label, mode, encoded: null, error: e.message });
+      }
+    }));
+    return rows;
+  }
+
+  root.EW = { CHARSETS, CodecError, encodeWords, compareModes };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="ui">
+(function () {
+  'use strict';
+  const EW = window.EW;
+  const $ = (id) => document.getElementById(id);
+  const reduceMotion = !window.requestAnimationFrame ||
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function el(tag, props, children) {
+    const node = document.createElement(tag);
+    Object.keys(props || {}).forEach((k) => {
+      if (k === 'text') node.textContent = props[k];
+      else if (k === 'class') node.className = props[k];
+      else node.setAttribute(k, props[k]);
+    });
+    (children || []).forEach((c) => node.appendChild(c));
+    return node;
+  }
+
+  function restart(node, cls) {
+    node.classList.remove(cls);
+    void node.offsetWidth; // force reflow so the animation plays again
+    node.classList.add(cls);
+  }
+
+  function countTo(node, to) {
+    cancelAnimationFrame(node._raf);
+    const from = parseInt(node.textContent, 10);
+    if (reduceMotion || isNaN(from) || from === to) { node.textContent = to; return; }
+    const start = performance.now(), dur = 380;
+    const step = (t) => {
+      const p = Math.min(1, (t - start) / dur);
+      node.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) node._raf = requestAnimationFrame(step);
+    };
+    node._raf = requestAnimationFrame(step);
+  }
+
+  function copyText(text, button) {
+    const done = () => {
+      const old = button.textContent;
+      button.textContent = 'Copied \u2713';
+      restart(button, 'done');
+      setTimeout(() => { button.textContent = old; button.classList.remove('done'); }, 1300);
+    };
+    const fallback = () => {
+      const ta = el('textarea', { style: 'position:fixed;opacity:0' });
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+
+  // ---- charset menu ---------------------------------------------------------
+  const charsetSelect = $('charset');
+  charsetSelect.appendChild(el('option', { value: 'all', text: 'All charsets' }));
+  const group = el('optgroup', { label: 'Single charset' });
+  EW.CHARSETS.forEach((c) => group.appendChild(el('option', { value: c.label, text: c.label })));
+  charsetSelect.appendChild(group);
+
+  // ---- results table --------------------------------------------------------
+  const tbody = $('rows');
+  const rowEls = new Map();
+
+  function makeRow(key, row) {
+    const num = el('span', { class: 'num', text: '0' });
+    const best = el('span', { class: 'best', text: 'shortest', hidden: '' });
+    const btn = el('button', { class: 'ew-btn', type: 'button', text: 'Copy' });
+    const r = {
+      key, value: null, fresh: true, num, best, btn,
+      cs: el('td', { class: 'cs' }, [el('span', { class: 'ew-chip', text: row.charset })]),
+      enc: el('td', { class: 'enc' }, [el('span', { class: 'badge', 'data-m': row.mode, text: row.mode })]),
+      res: el('td', { class: 'res code' }),
+      bar: el('i'),
+      len: null,
+      cp: el('td', { class: 'cp' }, [btn])
+    };
+    r.len = el('td', { class: 'len' }, [num, best, el('span', { class: 'bar' }, [r.bar])]);
+    const cdef = EW.CHARSETS.find((c) => c.label === row.charset);
+    r.tr = el('tr', { class: 'enter' }, [r.cs, r.enc, r.res, r.len, r.cp]);
+    r.tr.style.setProperty('--kc', 'var(--k-' + (cdef ? cdef.kind : 'utf8') + ')');
+    r.tr.addEventListener('animationend', (e) => {
+      if (e.target === r.tr && e.animationName === 'rowIn') r.tr.classList.remove('enter');
+    });
+    btn.addEventListener('click', (e) => {
+      const b = btn.getBoundingClientRect();
+      btn.style.setProperty('--x', (e.clientX - b.left) + 'px');
+      btn.style.setProperty('--y', (e.clientY - b.top) + 'px');
+      restart(btn, 'rip');
+      if (r.value !== null) copyText(r.value, btn);
+    });
+    return r;
+  }
+
+  function updateRow(r, row, isBest) {
+    r.value = row.encoded;
+    const shown = row.encoded === null ? row.error : row.encoded.replace(/\r\n/g, '\n');
+    if (r.res.textContent !== shown) {
+      r.res.textContent = shown;
+      if (!r.fresh) restart(r.res, 'flash');
+    }
+    r.res.classList.toggle('na', row.encoded === null);
+    r.btn.hidden = row.encoded === null;
+    if (row.encoded === null) { cancelAnimationFrame(r.num._raf); r.num.textContent = '\u2014'; }
+    else {
+      if (isNaN(parseInt(r.num.textContent, 10))) r.num.textContent = '0';
+      countTo(r.num, row.encoded.length);
+    }
+    r.best.hidden = !isBest;
+    r.tr.classList.toggle('is-best', !!isBest);
+    r.fresh = false;
+  }
+
+  let lastSummary = '';
+
+  function selectedLabels() {
+    const v = charsetSelect.value;
+    if (v === 'all') return EW.CHARSETS.map((c) => c.label);
+    return [v];
+  }
+
+  function render() {
+    const text = $('in').value;
+    const parsed = parseInt($('max').value, 10);
+    const maxLength = isNaN(parsed) ? 75 : Math.min(998, Math.max(10, parsed));
+    const modeValue = $('mode').value;
+    const rows = text === '' ? [] : EW.compareModes(
+      text, selectedLabels(), modeValue === 'both' ? ['B', 'Q'] : [modeValue],
+      { maxLength, separator: $('fold').checked ? '\r\n ' : ' ' }
+    );
+
+    $('empty').hidden = rows.length > 0;
+    const keep = new Set(rows.map((r) => r.charset + '|' + r.mode));
+    rowEls.forEach((r, key) => {
+      if (!keep.has(key)) { r.tr.remove(); rowEls.delete(key); }
+    });
+    const maxEnc = rows.reduce((m, r) => (r.encoded !== null ? Math.max(m, r.encoded.length) : m), 1);
+
+    let bestKey = null, bestLen = Infinity;
+    rows.forEach((row) => {
+      if (row.encoded !== null && row.encoded.length < bestLen) { bestLen = row.encoded.length; bestKey = row.charset + '|' + row.mode; }
+    });
+
+    let entering = 0;
+    rows.forEach((row, i) => {
+      const key = row.charset + '|' + row.mode;
+      let r = rowEls.get(key);
+      if (!r) {
+        r = makeRow(key, row);
+        r.tr.style.setProperty('--i', String(entering++));
+        rowEls.set(key, r);
+      }
+      r.bar.style.width = row.encoded === null ? '0%' : Math.max(4, Math.round(row.encoded.length / maxEnc * 100)) + '%';
+      updateRow(r, row, key === bestKey && rows.filter((x) => x.encoded !== null).length > 1);
+      if (tbody.children[i] !== r.tr) tbody.insertBefore(r.tr, tbody.children[i] || null);
+    });
+
+    const ok = rows.filter((r) => r.encoded !== null).length, bad = rows.length - ok;
+    const summary = rows.length === 0 ? '' : ok + (ok === 1 ? ' result' : ' results') + (bad ? ' \u00b7 ' + bad + ' not possible' : '');
+    if (summary !== lastSummary) {
+      $('summary').textContent = summary;
+      restart($('summary'), 'tick');
+      lastSummary = summary;
+    }
+  }
+
+  ['in', 'charset', 'mode', 'max', 'fold'].forEach((id) => {
+    $(id).addEventListener('input', render);
+    $(id).addEventListener('change', render);
+  });
+  render();
+})();
 </script>
 </body>
 </html>
