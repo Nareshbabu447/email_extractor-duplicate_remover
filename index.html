@@ -267,6 +267,7 @@
   #page-editor code { background: rgba(139,107,255,0.14); color: var(--violet); border-radius: 5px; padding: 1px 6px; font: 0.78rem var(--mono); }
   #page-editor textarea { min-height: 380px; }
   #page-editor .stats { min-height: 1.3em; }
+  #page-editor .actions { margin: 0 0 20px; }
   #c-output.flash { animation: edFlash 0.7s ease; }
   @keyframes edFlash { 0% { box-shadow: 0 0 0 0 rgba(139,107,255,0.55); } 100% { box-shadow: 0 0 0 14px rgba(139,107,255,0); } }
 </style>
@@ -436,6 +437,12 @@
           <li><code>Subject:</code> header is left unchanged</li>
         </ol>
       </div>
+      <div class="actions">
+        <button class="btn" id="c-processBtn">Process</button>
+        <button class="secondary" id="c-copyBtn">Copy Output</button>
+        <button class="secondary" id="c-downloadBtn">Download .txt</button>
+        <button class="secondary" id="c-clearBtn">Clear All</button>
+      </div>
       <div class="grid">
         <div>
           <div class="field-label"><span>input</span><span>paste raw email source</span></div>
@@ -447,12 +454,6 @@
           <textarea id="c-output" readonly placeholder="Processed output will appear here after clicking Process..."></textarea>
           <div class="stats" id="c-stats"></div>
         </div>
-      </div>
-      <div class="actions">
-        <button class="btn" id="c-processBtn">Process</button>
-        <button class="secondary" id="c-copyBtn">Copy Output</button>
-        <button class="secondary" id="c-downloadBtn">Download .txt</button>
-        <button class="secondary" id="c-clearBtn">Clear All</button>
       </div>
     </div>
   </div>
