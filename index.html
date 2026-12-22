@@ -258,6 +258,17 @@
 #page-encword .ew-btn.done { background: linear-gradient(90deg, #14b8a6, var(--accent)); }
 #page-encword tr.leaving { animation: rowOut 0.25s ease-in both; }
 @keyframes rowOut { to { opacity: 0; transform: translateX(14px); } }
+
+  /* ---------- Email Content Editor ---------- */
+  #page-editor .rules { margin: 0 0 20px; padding: 14px 18px; border: 1px solid var(--panel-border); border-radius: 12px; background: rgba(255,255,255,0.02); font-size: 0.83rem; color: var(--muted); line-height: 1.8; }
+  #page-editor .rules strong { display: block; margin-bottom: 6px; color: var(--text); font-weight: 600; }
+  #page-editor .rules ol { margin: 0; padding-left: 20px; }
+  #page-editor .rules em { color: var(--text); font-style: normal; font-weight: 500; }
+  #page-editor code { background: rgba(139,107,255,0.14); color: var(--violet); border-radius: 5px; padding: 1px 6px; font: 0.78rem var(--mono); }
+  #page-editor textarea { min-height: 380px; }
+  #page-editor .stats { min-height: 1.3em; }
+  #c-output.flash { animation: edFlash 0.7s ease; }
+  @keyframes edFlash { 0% { box-shadow: 0 0 0 0 rgba(139,107,255,0.55); } 100% { box-shadow: 0 0 0 14px rgba(139,107,255,0); } }
 </style>
 </head>
 <body>
@@ -268,7 +279,7 @@
   <header class="hero">
     <div class="kicker"><span class="dot"></span> runs locally · nothing is uploaded</div>
     <h1 class="title">Forge your text, instantly clean.</h1>
-    <p class="sub">Small utilities for messy lists and fun text — deduplicate lines, pull out emails, tidy up sub-domains, generate stylish fonts, and encode text as MIME encoded-words. Everything happens in your browser.</p>
+    <p class="sub">Small utilities for messy lists and fun text — deduplicate lines, pull out emails, tidy up sub-domains, generate stylish fonts, encode text as MIME encoded-words, and clean up raw email source. Everything happens in your browser.</p>
   </header>
 
   <nav class="tabbar" id="tabbar">
@@ -278,6 +289,7 @@
     <button class="tab-btn" data-page="subdomains">Clean Sub-Domains</button>
     <button class="tab-btn" data-page="fonts">Font Generator</button>
     <button class="tab-btn" data-page="encword">Encoded-Word</button>
+    <button class="tab-btn" data-page="editor">Content Editor</button>
   </nav>
 
   <div class="page active" id="page-dedupe">
@@ -368,7 +380,7 @@
   <section class="card" style="--d:0">
     <h2 style="margin-bottom:14px">Text to encode</h2>
     <label class="field" for="in">Your text</label>
-    <textarea id="in" spellcheck="false" placeholder="Type or paste text&hellip;"></textarea>
+    <textarea id="in" spellcheck="false" placeholder="Type or paste text&hellip;">வணக்கம் உலகம்</textarea>
 
     <div class="row">
       <div>
@@ -408,6 +420,41 @@
     </div>
     <div class="empty" id="empty" hidden>Type some text above to see every charset &times; encoding.</div>
   </section>
+  </div>
+
+  <div class="page" id="page-editor">
+    <div class="panel">
+      <div class="rules">
+        <strong>Transformations applied</strong>
+        <ol>
+          <li>Finds whichever of <code>From:</code> / <code>Subject:</code> / <code>To:</code> / <code>Date:</code> / <code>Content-Type:</code> / <code>Content-Transfer-Encoding:</code> appears <em>first</em> and removes everything above that line</li>
+          <li>All <code>&lt;/style&gt;</code> tags are <em>removed</em></li>
+          <li>Everything after the last <code>&lt;/html&gt;</code> is replaced with <code>&lt;/style&gt;</code></li>
+          <li><code>From:</code> header: display name kept as-is, email address replaced &rarr; <code>From: "Name" &lt;{listid}&gt;</code></li>
+          <li><code>To:</code> header &rarr; <code>To: {to}</code></li>
+          <li><code>Date:</code> header &rarr; <code>Date: {hdt}</code></li>
+          <li><code>Subject:</code> header is left unchanged</li>
+        </ol>
+      </div>
+      <div class="grid">
+        <div>
+          <div class="field-label"><span>input</span><span>paste raw email source</span></div>
+          <textarea id="c-input" spellcheck="false" placeholder="Paste your raw email source here..."></textarea>
+          <div class="stats" id="c-inStats"></div>
+        </div>
+        <div>
+          <div class="field-label"><span>output</span></div>
+          <textarea id="c-output" readonly placeholder="Processed output will appear here after clicking Process..."></textarea>
+          <div class="stats" id="c-stats"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="c-processBtn">Process</button>
+        <button class="secondary" id="c-copyBtn">Copy Output</button>
+        <button class="secondary" id="c-downloadBtn">Download .txt</button>
+        <button class="secondary" id="c-clearBtn">Clear All</button>
+      </div>
+    </div>
   </div>
 
   <footer>forge · free · offline · no data leaves your browser</footer>
@@ -543,6 +590,73 @@
     output.value = result.join('\n');
     stats.textContent = `${originalCount} lines in → ${result.length} out` + (containsEnabled && containsWord ? ` · contains "${containsWord}"` : '');
   }, 'cleaned-subdomains.txt');
+
+  // ===================== Email Content Editor =====================
+  const cInStats = document.getElementById('c-inStats');
+  wireTool('c', 'editor', (input, output, stats) => {
+    const text = input.value;
+    if (!text.trim()) { stats.textContent = 'Paste your raw email source first.'; return; }
+
+    let result = text;
+
+    // STEP 1: find earliest of From / Subject / To / Date / Content-Type / Content-Transfer-Encoding
+    const headerPatterns = [
+      /^From:\s*/m,
+      /^Subject:\s*/m,
+      /^To:\s*/m,
+      /^Date:\s*/m,
+      /^Content-Type:\s*/m,
+      /^Content-Transfer-Encoding:\s*/m,
+    ];
+    let earliestIndex = -1;
+    for (const pattern of headerPatterns) {
+      const match = pattern.exec(result);
+      if (match !== null) {
+        if (earliestIndex === -1 || match.index < earliestIndex) earliestIndex = match.index;
+      }
+    }
+    let removedAbove = false;
+    if (earliestIndex > 0) {
+      result = result.substring(earliestIndex);
+      removedAbove = true;
+    }
+
+    // STEP 2: remove all </style> tags
+    const styleCount = (result.match(/<\/style>/gi) || []).length;
+    result = result.replace(/<\/style>/gi, '');
+
+    // STEP 3: everything after the last </html> becomes </style>
+    const htmlCloseIdx = result.toLowerCase().lastIndexOf('</html>');
+    if (htmlCloseIdx !== -1) {
+      result = result.substring(0, htmlCloseIdx + 7) + '\n</style>';
+    } else {
+      result = result.trimEnd() + '\n</style>';
+    }
+
+    // STEP 4: From: keep display name, swap only the email
+    let fromChanged = false;
+    result = result.replace(/^From:\s*("[^"]*"|[^<\r\n]+?)\s*<[^>]+>[\t ]*$/m, (m, name) => {
+      fromChanged = true;
+      return `From: ${name} <{listid}>`;
+    });
+
+    // STEP 5: To:   STEP 6: Date:   STEP 7: Subject left untouched
+    result = result.replace(/^To:\s*(?!\{to\})[^\r\n]+?[\t ]*$/m, 'To: {to}');
+    result = result.replace(/^Date:\s*(?!\{hdt\})[^\r\n]+?[\t ]*$/m, 'Date: {hdt}');
+
+    output.value = result;
+    output.classList.remove('flash');
+    void output.offsetWidth; // restart the animation
+    output.classList.add('flash');
+
+    cInStats.textContent = `Input: ${text.length.toLocaleString()} chars`;
+    stats.textContent =
+      `Output: ${result.length.toLocaleString()} chars  |  Removed above header: ${removedAbove ? 'Yes ✓' : 'Nothing to remove'}  |  From: name kept: ${fromChanged ? 'Yes ✓' : 'Not found'}  |  Subject: unchanged  |  </style> removed: ${styleCount}`;
+  }, 'processed-email.txt');
+  document.getElementById('c-input').addEventListener('input', function () {
+    cInStats.textContent = `Input: ${this.value.length.toLocaleString()} chars`;
+  });
+  document.getElementById('c-clearBtn').addEventListener('click', () => { cInStats.textContent = ''; });
 
   // ===================== Font Generator (Font Style Studio) =====================
   (function () {
