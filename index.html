@@ -6,439 +6,110 @@
 <title>Forge — Text Tools</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: dark;
-    --bg: #0a0d18;
-    --bg-2: #0f1326;
-    --panel: rgba(255, 255, 255, 0.035);
-    --panel-border: rgba(255, 255, 255, 0.09);
-    --text: #eef1f8;
-    --muted: #8991ab;
-    --violet: #8b6bff;
-    --cyan: #2dd9ec;
-    --success: #35e0a1;
+    --bg: #0a0d18; --bg-2: #0f1326; --panel: rgba(255, 255, 255, 0.035); --panel-border: rgba(255, 255, 255, 0.09);
+    --text: #eef1f8; --muted: #8991ab; --violet: #8b6bff; --cyan: #2dd9ec; --success: #35e0a1;
     --mono: "SFMono-Regular", Consolas, Menlo, monospace;
-    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --sans: "Inter", "Noto Sans Tamil", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --display: "Space Grotesk", var(--sans);
   }
   @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) {
-      color-scheme: light;
-      --bg: #f0f1f7;
-      --bg-2: #e7e9f4;
-      --panel: rgba(255, 255, 255, 0.65);
-      --panel-border: rgba(20, 22, 50, 0.08);
-      --text: #14162a;
-      --muted: #5c6079;
-      --violet: #6a3dff;
-      --cyan: #0a90a8;
-      --success: #0c9e6e;
+      color-scheme: light; --bg: #f0f1f7; --bg-2: #e7e9f4; --panel: rgba(255, 255, 255, 0.65); --panel-border: rgba(20, 22, 50, 0.08);
+      --text: #14162a; --muted: #5c6079; --violet: #6a3dff; --cyan: #0a90a8; --success: #0c9e6e;
     }
   }
-
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; position: relative; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
 
-  html, body {
-    height: 100%;
-  }
+  .backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .backdrop .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.35; will-change: transform; }
+  .blob.b1 { width: 520px; height: 520px; top: -180px; left: -120px; background: radial-gradient(circle at 30% 30%, var(--violet), transparent 70%); animation: drift1 26s ease-in-out infinite; }
+  .blob.b2 { width: 460px; height: 460px; top: 20%; right: -160px; background: radial-gradient(circle at 60% 40%, var(--cyan), transparent 70%); animation: drift2 32s ease-in-out infinite; }
+  .blob.b3 { width: 380px; height: 380px; bottom: -140px; left: 30%; background: radial-gradient(circle at 50% 50%, var(--violet), transparent 70%); opacity: 0.22; animation: drift3 38s ease-in-out infinite; }
+  @keyframes drift1 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(60px, 50px) scale(1.08); } }
+  @keyframes drift2 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-50px, 40px) scale(1.05); } }
+  @keyframes drift3 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, -30px) scale(1.1); } }
+  @media (prefers-reduced-motion: reduce) { .blob { animation: none !important; } }
 
-  body {
-    margin: 0;
-    font-family: var(--sans);
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    position: relative;
-    overflow-x: hidden;
-    -webkit-font-smoothing: antialiased;
-  }
+  .wrap { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 56px 24px 64px; }
+  header.hero { margin-bottom: 36px; opacity: 0; transform: translateY(10px); animation: reveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  @keyframes reveal { to { opacity: 1; transform: translateY(0); } }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted); margin-bottom: 14px; letter-spacing: 0.01em; }
+  .kicker .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 10px var(--success); }
+  h1.title { font-family: var(--display); font-weight: 600; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.08; margin: 0 0 12px;
+    background: linear-gradient(100deg, var(--text) 30%, var(--violet) 70%, var(--cyan) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; max-width: 14ch; }
+  p.sub { color: var(--muted); font-size: 1.02rem; line-height: 1.6; max-width: 52ch; margin: 0; }
 
-  /* ---------- Ambient animated backdrop ---------- */
-  .backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .backdrop .blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(90px);
-    opacity: 0.35;
-    will-change: transform;
-  }
-  .blob.b1 {
-    width: 520px; height: 520px;
-    top: -180px; left: -120px;
-    background: radial-gradient(circle at 30% 30%, var(--violet), transparent 70%);
-    animation: drift1 26s ease-in-out infinite;
-  }
-  .blob.b2 {
-    width: 460px; height: 460px;
-    top: 20%; right: -160px;
-    background: radial-gradient(circle at 60% 40%, var(--cyan), transparent 70%);
-    animation: drift2 32s ease-in-out infinite;
-  }
-  .blob.b3 {
-    width: 380px; height: 380px;
-    bottom: -140px; left: 30%;
-    background: radial-gradient(circle at 50% 50%, var(--violet), transparent 70%);
-    opacity: 0.22;
-    animation: drift3 38s ease-in-out infinite;
-  }
-  @keyframes drift1 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(60px, 50px) scale(1.08); }
-  }
-  @keyframes drift2 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(-50px, 40px) scale(1.05); }
-  }
-  @keyframes drift3 {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(40px, -30px) scale(1.1); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .blob { animation: none !important; }
-  }
-
-  .wrap {
-    position: relative;
-    z-index: 1;
-    max-width: 980px;
-    margin: 0 auto;
-    padding: 56px 24px 64px;
-  }
-
-  /* ---------- Hero ---------- */
-  header.hero {
-    margin-bottom: 36px;
-    opacity: 0;
-    transform: translateY(10px);
-    animation: reveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-  @keyframes reveal {
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.78rem;
-    color: var(--muted);
-    margin-bottom: 14px;
-    letter-spacing: 0.01em;
-  }
-  .kicker .dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: var(--success);
-    box-shadow: 0 0 10px var(--success);
-  }
-  h1.title {
-    font-family: var(--display);
-    font-weight: 600;
-    font-size: clamp(2rem, 5vw, 2.9rem);
-    line-height: 1.08;
-    margin: 0 0 12px;
-    background: linear-gradient(100deg, var(--text) 30%, var(--violet) 70%, var(--cyan) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    max-width: 14ch;
-  }
-  p.sub {
-    color: var(--muted);
-    font-size: 1.02rem;
-    line-height: 1.6;
-    max-width: 52ch;
-    margin: 0;
-  }
-
-  /* ---------- Tabs ---------- */
-  .tabbar {
-    position: relative;
-    display: inline-flex;
-    gap: 4px;
-    margin: 32px 0 22px;
-    padding: 5px;
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: 14px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
-  .tab-btn {
-    position: relative;
-    z-index: 2;
-    background: transparent;
-    border: none;
-    color: var(--muted);
-    padding: 9px 18px;
-    font-family: var(--sans);
-    font-size: 0.88rem;
-    font-weight: 500;
-    cursor: pointer;
-    border-radius: 9px;
-    transition: color 0.25s ease;
-    white-space: nowrap;
-  }
+  .tabbar { position: relative; display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 32px 0 22px; padding: 5px; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); max-width: 100%; }
+  .tab-btn { position: relative; z-index: 2; background: transparent; border: none; color: var(--muted); padding: 9px 18px; font-family: var(--sans); font-size: 0.88rem; font-weight: 500; cursor: pointer; border-radius: 9px; transition: color 0.25s ease; white-space: nowrap; }
   .tab-btn.active { color: var(--bg); }
-  .tab-indicator {
-    position: absolute;
-    top: 5px;
-    bottom: 5px;
-    left: 5px;
-    border-radius: 9px;
-    background: linear-gradient(120deg, var(--violet), var(--cyan));
-    z-index: 1;
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 4px 18px -4px rgba(139, 107, 255, 0.55);
-  }
+  .tab-indicator { position: absolute; top: 5px; left: 5px; height: 0; border-radius: 9px; background: linear-gradient(120deg, var(--violet), var(--cyan)); z-index: 1;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.35s cubic-bezier(0.16, 1, 0.3, 1), height 0.35s; box-shadow: 0 4px 18px -4px rgba(139, 107, 255, 0.55); }
 
   .page { display: none; }
-  .page.active {
-    display: block;
-    animation: fadeIn 0.35s ease;
-  }
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  .page.active { display: block; animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* ---------- Panel ---------- */
-  .panel {
-    position: relative;
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: 18px;
-    padding: 24px;
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 20px 50px -24px rgba(0,0,0,0.6);
-  }
-
-  .options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 18px;
-  }
-  .chip {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 0.83rem;
-    color: var(--muted);
-    cursor: pointer;
-    padding: 7px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--panel-border);
-    background: rgba(255,255,255,0.02);
-    transition: border-color 0.2s ease, color 0.2s ease;
-    user-select: none;
-  }
+  .panel { position: relative; background: var(--panel); border: 1px solid var(--panel-border); border-radius: 18px; padding: 24px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 20px 50px -24px rgba(0,0,0,0.6); }
+  .options { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  .chip { display: flex; align-items: center; gap: 7px; font-size: 0.83rem; color: var(--muted); cursor: pointer; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--panel-border); background: rgba(255,255,255,0.02); transition: border-color 0.2s ease, color 0.2s ease; user-select: none; }
   .chip:hover { border-color: rgba(139,107,255,0.4); color: var(--text); }
   .chip input { accent-color: var(--violet); cursor: pointer; }
-  .chip.has-check:has(input:checked) {
-    color: var(--text);
-    border-color: var(--violet);
-    background: rgba(139,107,255,0.08);
-  }
-
-  .filter-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 18px;
-  }
-  .text-field {
-    flex: 1;
-    min-width: 180px;
-    background: rgba(0,0,0,0.18);
-    color: var(--text);
-    border: 1px solid var(--panel-border);
-    border-radius: 9px;
-    padding: 8px 12px;
-    font-size: 0.88rem;
-    font-family: var(--sans);
-    outline: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-  .text-field:focus {
-    border-color: var(--violet);
-    box-shadow: 0 0 0 3px rgba(139,107,255,0.18);
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-  @media (max-width: 720px) {
-    .grid { grid-template-columns: 1fr; }
-  }
-
-  .field-label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.78rem;
-    color: var(--muted);
-    margin-bottom: 8px;
-    font-family: var(--mono);
-  }
-
-  textarea {
-    width: 100%;
-    min-height: 300px;
-    resize: vertical;
-    background: rgba(0,0,0,0.22);
-    color: var(--text);
-    border: 1px solid var(--panel-border);
-    border-radius: 12px;
-    padding: 14px;
-    font-family: var(--mono);
-    font-size: 0.84rem;
-    line-height: 1.55;
-    outline: none;
-    transition: border-color 0.25s ease, box-shadow 0.25s ease;
-  }
-  textarea:focus {
-    border-color: var(--violet);
-    box-shadow: 0 0 0 3px rgba(139,107,255,0.15);
-  }
+  .chip.has-check:has(input:checked) { color: var(--text); border-color: var(--violet); background: rgba(139,107,255,0.08); }
+  .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .text-field { flex: 1; min-width: 180px; background: rgba(0,0,0,0.18); color: var(--text); border: 1px solid var(--panel-border); border-radius: 9px; padding: 8px 12px; font-size: 0.88rem; font-family: var(--sans); outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+  .text-field:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(139,107,255,0.18); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .field-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; font-family: var(--mono); }
+  textarea { width: 100%; min-height: 300px; resize: vertical; background: rgba(0,0,0,0.22); color: var(--text); border: 1px solid var(--panel-border); border-radius: 12px; padding: 14px; font-family: var(--mono); font-size: 0.84rem; line-height: 1.55; outline: none; transition: border-color 0.25s ease, box-shadow 0.25s ease; }
+  textarea:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(139,107,255,0.15); }
   textarea::placeholder { color: rgba(137,145,171,0.55); }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 18px;
-  }
-
-  button.btn {
-    position: relative;
-    background: linear-gradient(120deg, var(--violet), var(--cyan));
-    color: #0a0d18;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 10px;
-    font-size: 0.88rem;
-    font-weight: 600;
-    font-family: var(--sans);
-    cursor: pointer;
-    transition: transform 0.18s ease, box-shadow 0.18s ease;
-    box-shadow: 0 8px 24px -10px rgba(139,107,255,0.6);
-  }
-  button.btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 10px 28px -8px rgba(139,107,255,0.75);
-  }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  button.btn { position: relative; background: linear-gradient(120deg, var(--violet), var(--cyan)); color: #0a0d18; border: none; padding: 10px 20px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; font-family: var(--sans); cursor: pointer; transition: transform 0.18s ease, box-shadow 0.18s ease; box-shadow: 0 8px 24px -10px rgba(139,107,255,0.6); }
+  button.btn:hover { transform: translateY(-1px); box-shadow: 0 10px 28px -8px rgba(139,107,255,0.75); }
   button.btn:active { transform: translateY(0); }
+  button.secondary { background: transparent; border: 1px solid var(--panel-border); color: var(--text); padding: 10px 18px; border-radius: 10px; font-size: 0.88rem; font-weight: 500; font-family: var(--sans); cursor: pointer; transition: border-color 0.2s ease, transform 0.18s ease, background 0.2s ease; }
+  button.secondary:hover { border-color: var(--violet); background: rgba(139,107,255,0.08); transform: translateY(-1px); }
+  .stats { color: var(--muted); font-size: 0.82rem; margin-top: 14px; font-family: var(--mono); display: flex; align-items: center; gap: 8px; }
+  .stats::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); flex-shrink: 0; }
+  footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 40px; font-family: var(--mono); }
 
-  button.secondary {
-    background: transparent;
-    border: 1px solid var(--panel-border);
-    color: var(--text);
-    padding: 10px 18px;
-    border-radius: 10px;
-    font-size: 0.88rem;
-    font-weight: 500;
-    font-family: var(--sans);
-    cursor: pointer;
-    transition: border-color 0.2s ease, transform 0.18s ease, background 0.2s ease;
-  }
-  button.secondary:hover {
-    border-color: var(--violet);
-    background: rgba(139,107,255,0.08);
-    transform: translateY(-1px);
-  }
+  /* ---------- Font Generator (Font Style Studio) ---------- */
+  #f-input { min-height: 90px; margin-bottom: 14px; font-family: var(--sans); font-size: 1.05rem; }
+  .f-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: -4px 0 16px; font: 0.76rem var(--mono); color: var(--muted); }
+  .cats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .cat-btn { appearance: none; cursor: pointer; font: 600 0.78rem var(--mono); color: var(--text); background: rgba(255,255,255,0.02); border: 1px solid var(--panel-border); border-radius: 999px; padding: 6px 14px; transition: transform 0.25s cubic-bezier(.3,1.6,.5,1), border-color 0.2s; }
+  .cat-btn:hover { transform: translateY(-2px); border-color: var(--violet); }
+  .cat-btn[aria-pressed="true"] { color: var(--bg); border-color: transparent; background: linear-gradient(120deg, var(--violet), var(--cyan)); box-shadow: 0 4px 16px -6px rgba(139,107,255,0.6); }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .f-item { position: relative; overflow: hidden; background: rgba(255,255,255,0.02); border: 1px solid var(--panel-border); border-radius: 14px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+    animation: fadeIn 0.45s ease both; animation-delay: calc(var(--i) * 22ms); transition: transform 0.25s cubic-bezier(.2,.7,.2,1), border-color 0.2s, box-shadow 0.25s; }
+  .f-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--k); transform: scaleY(0.25); transform-origin: top; transition: transform 0.3s; }
+  .f-item:hover { transform: translateY(-3px); border-color: var(--k); box-shadow: 0 14px 30px -16px var(--k); }
+  .f-item:hover::before { transform: scaleY(1); }
+  .f-item[hidden] { display: none; }
+  .f-lbl { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 600 0.68rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--k); }
+  .f-acts { display: flex; gap: 6px; }
+  .f-cp, .f-re { font: 600 0.7rem var(--mono); padding: 2px 10px; border-radius: 999px; border: none; cursor: pointer; background: rgba(139,107,255,0.14); color: var(--violet); transition: background 0.2s, color 0.2s; }
+  .f-item:hover .f-cp, .f-re:hover { background: var(--k); color: #fff; }
+  .f-item.done .f-cp { background: var(--success); color: #07140f; }
+  .f-out { font-family: var(--sans); font-family: "Inter", "Noto Sans Math", "Noto Sans Symbols", "Noto Sans Symbols 2", "Segoe UI Symbol", "Cambria Math", "Noto Sans Tamil", sans-serif;
+    font-size: 1.3rem; line-height: 1.35; word-break: break-word; white-space: pre-wrap; min-height: 1.8rem; }
+  .f-none { color: var(--muted); font-size: 0.88rem; padding: 12px 0; }
+  .f-none[hidden] { display: none; }
 
-  .stats {
-    color: var(--muted);
-    font-size: 0.82rem;
-    margin-top: 14px;
-    font-family: var(--mono);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .stats::before {
-    content: "";
-    width: 5px; height: 5px;
-    border-radius: 50%;
-    background: var(--cyan);
-    flex-shrink: 0;
-  }
-
-  footer {
-    text-align: center;
-    color: var(--muted);
-    font-size: 0.8rem;
-    margin-top: 40px;
-    font-family: var(--mono);
-  }
-
-  .font-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--panel-border);
-    border-radius: 12px;
-    background: rgba(255,255,255,0.015);
-    margin-bottom: 10px;
-    transition: border-color 0.2s ease, background 0.2s ease;
-  }
-  .font-row:hover {
-    border-color: rgba(139,107,255,0.35);
-    background: rgba(139,107,255,0.05);
-  }
-  .font-row .f-label {
-    flex-shrink: 0;
-    width: 120px;
-    font-size: 0.74rem;
-    color: var(--muted);
-    font-family: var(--mono);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  .font-row .f-text {
-    flex: 1;
-    min-width: 0;
-    word-break: break-word;
-    font-size: 1.05rem;
-    color: var(--text);
-  }
-  .font-row button.secondary {
-    flex-shrink: 0;
-    padding: 7px 14px;
-    font-size: 0.78rem;
-  }
-  @media (max-width: 640px) {
-    .font-row { flex-wrap: wrap; }
-    .font-row .f-label { width: auto; }
-    .font-row .f-text { width: 100%; order: 3; }
-  }
-
-  /* visible keyboard focus for a11y */
-  button:focus-visible, input:focus-visible, textarea:focus-visible {
-    outline: 2px solid var(--cyan);
-    outline-offset: 2px;
-  }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, .f-item:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 </style>
 </head>
 <body>
 
-<div class="backdrop">
-  <div class="blob b1"></div>
-  <div class="blob b2"></div>
-  <div class="blob b3"></div>
-</div>
+<div class="backdrop"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
 
 <div class="wrap">
   <header class="hero">
@@ -455,7 +126,6 @@
     <button class="tab-btn" data-page="fonts">Font Generator</button>
   </nav>
 
-  <!-- ===================== PAGE 1: Remove Duplicate Lines ===================== -->
   <div class="page active" id="page-dedupe">
     <div class="panel">
       <div class="options">
@@ -464,30 +134,20 @@
         <label class="chip has-check"><input type="checkbox" id="d-ignoreBlank" checked> Ignore blanks</label>
         <label class="chip has-check"><input type="checkbox" id="d-sortOutput"> Sort A–Z</label>
       </div>
-
       <div class="grid">
-        <div>
-          <div class="field-label"><span>input</span></div>
-          <textarea id="d-input" placeholder="Paste your lines here..."></textarea>
-        </div>
-        <div>
-          <div class="field-label"><span>output</span></div>
-          <textarea id="d-output" readonly placeholder="Result appears here..."></textarea>
-        </div>
+        <div><div class="field-label"><span>input</span></div><textarea id="d-input" placeholder="Paste your lines here..."></textarea></div>
+        <div><div class="field-label"><span>output</span></div><textarea id="d-output" readonly placeholder="Result appears here..."></textarea></div>
       </div>
-
       <div class="actions">
         <button class="btn" id="d-processBtn">Remove Duplicates</button>
         <button class="secondary" id="d-copyBtn">Copy Output</button>
         <button class="secondary" id="d-downloadBtn">Download .txt</button>
         <button class="secondary" id="d-clearBtn">Clear</button>
       </div>
-
       <div class="stats" id="d-stats"></div>
     </div>
   </div>
 
-  <!-- ===================== PAGE 2: Email Extractor ===================== -->
   <div class="page" id="page-emails">
     <div class="panel">
       <div class="options">
@@ -495,18 +155,10 @@
         <label class="chip has-check"><input type="checkbox" id="e-lowercase" checked> Lowercase</label>
         <label class="chip has-check"><input type="checkbox" id="e-sortOutput" checked> Sort A–Z</label>
       </div>
-
       <div class="grid">
-        <div>
-          <div class="field-label"><span>input</span></div>
-          <textarea id="e-input" placeholder="Paste text containing emails..."></textarea>
-        </div>
-        <div>
-          <div class="field-label"><span>output</span></div>
-          <textarea id="e-output" readonly placeholder="Emails found will appear here..."></textarea>
-        </div>
+        <div><div class="field-label"><span>input</span></div><textarea id="e-input" placeholder="Paste text containing emails..."></textarea></div>
+        <div><div class="field-label"><span>output</span></div><textarea id="e-output" readonly placeholder="Emails found will appear here..."></textarea></div>
       </div>
-
       <div class="actions">
         <button class="btn" id="e-processBtn">Extract Emails</button>
         <button class="secondary" id="e-copyBtn">Copy Output</button>
@@ -514,12 +166,10 @@
         <button class="secondary" id="e-downloadCsvBtn">Download .csv</button>
         <button class="secondary" id="e-clearBtn">Clear</button>
       </div>
-
       <div class="stats" id="e-stats"></div>
     </div>
   </div>
 
-  <!-- ===================== PAGE 3: Clean Sub-Domains ===================== -->
   <div class="page" id="page-subdomains">
     <div class="panel">
       <div class="options">
@@ -530,42 +180,33 @@
         <label class="chip has-check"><input type="checkbox" id="s-uniqueOnly" checked> Unique only</label>
         <label class="chip has-check"><input type="checkbox" id="s-sortOutput" checked> Sort A–Z</label>
       </div>
-
       <div class="filter-row">
         <label class="chip has-check"><input type="checkbox" id="s-containsEnabled"> Only keep lines containing</label>
         <input type="text" id="s-containsWord" class="text-field" placeholder="e.g. api, shop, dev...">
         <label class="chip has-check"><input type="checkbox" id="s-containsCase"> Match case</label>
       </div>
-
       <div class="grid">
-        <div>
-          <div class="field-label"><span>input</span><span>one URL / sub-domain per line</span></div>
-          <textarea id="s-input" placeholder="https://api.example.com/v1/login&#10;www.shop.example.com&#10;dev.example.com:8080/test&#10;mail.example.com"></textarea>
-        </div>
-        <div>
-          <div class="field-label"><span>output</span></div>
-          <textarea id="s-output" readonly placeholder="Result appears here..."></textarea>
-        </div>
+        <div><div class="field-label"><span>input</span><span>one URL / sub-domain per line</span></div><textarea id="s-input" placeholder="https://api.example.com/v1/login&#10;www.shop.example.com&#10;dev.example.com:8080/test&#10;mail.example.com"></textarea></div>
+        <div><div class="field-label"><span>output</span></div><textarea id="s-output" readonly placeholder="Result appears here..."></textarea></div>
       </div>
-
       <div class="actions">
         <button class="btn" id="s-processBtn">Clean Sub-Domains</button>
         <button class="secondary" id="s-copyBtn">Copy Output</button>
         <button class="secondary" id="s-downloadBtn">Download .txt</button>
         <button class="secondary" id="s-clearBtn">Clear</button>
       </div>
-
       <div class="stats" id="s-stats"></div>
     </div>
   </div>
 
-  <!-- ===================== PAGE 4: Font Generator ===================== -->
   <div class="page" id="page-fonts">
     <div class="panel">
       <div class="field-label"><span>type something</span></div>
-      <textarea id="f-input" style="min-height:90px; margin-bottom:18px;" placeholder="Type your text here..."></textarea>
-
-      <div id="f-results"></div>
+      <textarea id="f-input" spellcheck="false" placeholder="Type your text here...">Creative World 2026</textarea>
+      <div class="f-meta"><span id="f-count"></span><span>Styles change A–Z and 0–9. Tamil stays as it is, but Binary and Hex work on any text.</span></div>
+      <div class="cats" id="f-cats" role="group" aria-label="Category"></div>
+      <div class="fgrid" id="f-grid"></div>
+      <div class="f-none" id="f-none" hidden>Type something above to see it in every style.</div>
     </div>
   </div>
 
@@ -574,18 +215,16 @@
 
 <script>
   // ---------- Tab switching with sliding indicator ----------
-  const tabbar = document.getElementById('tabbar');
   const indicator = document.getElementById('tabIndicator');
   const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
-
   function moveIndicator(btn, animate = true) {
     indicator.style.transition = animate
-      ? 'transform 0.35s cubic-bezier(0.16,1,0.3,1), width 0.35s cubic-bezier(0.16,1,0.3,1)'
+      ? 'transform 0.35s cubic-bezier(0.16,1,0.3,1), width 0.35s cubic-bezier(0.16,1,0.3,1), height 0.35s'
       : 'none';
     indicator.style.width = btn.offsetWidth + 'px';
-    indicator.style.transform = `translateX(${btn.offsetLeft - 5}px)`;
+    indicator.style.height = btn.offsetHeight + 'px';
+    indicator.style.transform = `translate(${btn.offsetLeft - 5}px, ${btn.offsetTop - 5}px)`;
   }
-
   tabButtons.forEach(btn => {
     btn.addEventListener('click', () => {
       tabButtons.forEach(b => b.classList.remove('active'));
@@ -595,12 +234,8 @@
       moveIndicator(btn);
     });
   });
-
   window.addEventListener('load', () => moveIndicator(tabButtons[0], false));
-  window.addEventListener('resize', () => {
-    const active = tabButtons.find(b => b.classList.contains('active'));
-    moveIndicator(active, false);
-  });
+  window.addEventListener('resize', () => moveIndicator(tabButtons.find(b => b.classList.contains('active')), false));
 
   function flashButton(id, text) {
     const btn = document.getElementById(id);
@@ -608,426 +243,290 @@
     btn.textContent = text;
     setTimeout(() => btn.textContent = original, 1200);
   }
-
   function downloadBlob(content, filename, mime) {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(new Blob([content], { type: mime }));
     const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
+    a.href = url; a.download = filename; a.click();
     URL.revokeObjectURL(url);
   }
 
-  // ===================== Remove Duplicate Lines logic =====================
-  (function () {
-    const input = document.getElementById('d-input');
-    const output = document.getElementById('d-output');
-    const stats = document.getElementById('d-stats');
+  // Shared wiring for the three list tools: run, copy, download, clear, auto-run on option change.
+  function wireTool(p, page, process, fileName, csvName) {
+    const input = document.getElementById(p + '-input');
+    const output = document.getElementById(p + '-output');
+    const stats = document.getElementById(p + '-stats');
+    const run = () => process(input, output, stats);
 
-    function process() {
-      const trim = document.getElementById('d-trimLines').checked;
-      const caseInsensitive = document.getElementById('d-caseInsensitive').checked;
-      const ignoreBlank = document.getElementById('d-ignoreBlank').checked;
-      const sortOutput = document.getElementById('d-sortOutput').checked;
-
-      let lines = input.value.split(/\r\n|\r|\n/);
-      const originalCount = lines.length;
-
-      if (trim) lines = lines.map(l => l.trim());
-      if (ignoreBlank) lines = lines.filter(l => l.length > 0);
-
-      const seen = new Set();
-      const result = [];
-      for (const line of lines) {
-        const key = caseInsensitive ? line.toLowerCase() : line;
-        if (!seen.has(key)) {
-          seen.add(key);
-          result.push(line);
-        }
-      }
-
-      if (sortOutput) result.sort((a, b) => a.localeCompare(b));
-
-      output.value = result.join('\n');
-      stats.textContent = `${originalCount} lines in → ${result.length} unique out (${originalCount - result.length} removed)`;
-    }
-
-    document.getElementById('d-processBtn').addEventListener('click', process);
-
-    document.getElementById('d-copyBtn').addEventListener('click', async () => {
+    document.getElementById(p + '-processBtn').addEventListener('click', run);
+    document.getElementById(p + '-copyBtn').addEventListener('click', async () => {
       if (!output.value) return;
-      try {
-        await navigator.clipboard.writeText(output.value);
-        flashButton('d-copyBtn', 'Copied!');
-      } catch (e) {
-        output.select();
-        document.execCommand('copy');
-        flashButton('d-copyBtn', 'Copied!');
-      }
+      try { await navigator.clipboard.writeText(output.value); }
+      catch (e) { output.select(); document.execCommand('copy'); }
+      flashButton(p + '-copyBtn', 'Copied!');
     });
-
-    document.getElementById('d-downloadBtn').addEventListener('click', () => {
-      if (!output.value) return;
-      downloadBlob(output.value, 'deduplicated-lines.txt', 'text/plain');
+    document.getElementById(p + '-downloadBtn').addEventListener('click', () => {
+      if (output.value) downloadBlob(output.value, fileName, 'text/plain');
     });
-
-    document.getElementById('d-clearBtn').addEventListener('click', () => {
-      input.value = '';
-      output.value = '';
-      stats.textContent = '';
-    });
-
-    let debounceTimer;
-    document.querySelectorAll('#page-dedupe input').forEach(el => {
-      el.addEventListener('input', () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(process, 250);
+    if (csvName) {
+      document.getElementById(p + '-downloadCsvBtn').addEventListener('click', () => {
+        if (output.value) downloadBlob(['email', ...output.value.split('\n')].join('\n'), csvName, 'text/csv');
       });
-      el.addEventListener('change', process);
-    });
-  })();
-
-  // ===================== Email Extractor logic =====================
-  (function () {
-    const input = document.getElementById('e-input');
-    const output = document.getElementById('e-output');
-    const stats = document.getElementById('e-stats');
-
-    const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-
-    function process() {
-      const uniqueOnly = document.getElementById('e-uniqueOnly').checked;
-      const lowercase = document.getElementById('e-lowercase').checked;
-      const sortOutput = document.getElementById('e-sortOutput').checked;
-
-      const text = input.value;
-      let matches = text.match(EMAIL_REGEX) || [];
-
-      if (lowercase) matches = matches.map(m => m.toLowerCase());
-
-      let result = matches;
-      if (uniqueOnly) result = [...new Set(matches)];
-      if (sortOutput) result.sort((a, b) => a.localeCompare(b));
-
-      output.value = result.join('\n');
-      stats.textContent = `${matches.length} match${matches.length === 1 ? '' : 'es'} found` +
-        (uniqueOnly ? ` · ${result.length} unique` : '');
     }
-
-    document.getElementById('e-processBtn').addEventListener('click', process);
-
-    document.getElementById('e-copyBtn').addEventListener('click', async () => {
-      if (!output.value) return;
-      try {
-        await navigator.clipboard.writeText(output.value);
-        flashButton('e-copyBtn', 'Copied!');
-      } catch (e) {
-        output.select();
-        document.execCommand('copy');
-        flashButton('e-copyBtn', 'Copied!');
-      }
+    document.getElementById(p + '-clearBtn').addEventListener('click', () => {
+      input.value = ''; output.value = ''; stats.textContent = '';
     });
-
-    document.getElementById('e-downloadBtn').addEventListener('click', () => {
-      if (!output.value) return;
-      downloadBlob(output.value, 'extracted-emails.txt', 'text/plain');
+    let t;
+    document.querySelectorAll('#page-' + page + ' input').forEach(el => {
+      el.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, 250); });
+      el.addEventListener('change', run);
     });
+  }
+  const checked = (id) => document.getElementById(id).checked;
 
-    document.getElementById('e-downloadCsvBtn').addEventListener('click', () => {
-      if (!output.value) return;
-      const rows = ['email', ...output.value.split('\n')].join('\n');
-      downloadBlob(rows, 'extracted-emails.csv', 'text/csv');
-    });
-
-    document.getElementById('e-clearBtn').addEventListener('click', () => {
-      input.value = '';
-      output.value = '';
-      stats.textContent = '';
-    });
-
-    let debounceTimer;
-    document.querySelectorAll('#page-emails input').forEach(el => {
-      el.addEventListener('input', () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(process, 250);
-      });
-      el.addEventListener('change', process);
-    });
-  })();
-
-  // ===================== Clean Sub-Domains logic =====================
-  (function () {
-    const input = document.getElementById('s-input');
-    const output = document.getElementById('s-output');
-    const stats = document.getElementById('s-stats');
-
-    function cleanLine(raw, opts) {
-      let line = raw.trim();
-      if (!line) return '';
-
-      if (opts.stripProtocol) {
-        line = line.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '');
-      }
-      if (opts.stripPath) {
-        line = line.split(/[\/\s?#]/)[0];
-        line = line.replace(/:\d+$/, '');
-      }
-      if (opts.stripWww) {
-        line = line.replace(/^www\./i, '');
-      }
-      line = line.replace(/^[^@]*@/, '');
-
-      if (opts.lowercase) line = line.toLowerCase();
-
-      return line.trim();
+  // ===================== Remove Duplicate Lines =====================
+  wireTool('d', 'dedupe', (input, output, stats) => {
+    let lines = input.value.split(/\r\n|\r|\n/);
+    const originalCount = lines.length;
+    if (checked('d-trimLines')) lines = lines.map(l => l.trim());
+    if (checked('d-ignoreBlank')) lines = lines.filter(l => l.length > 0);
+    const ci = checked('d-caseInsensitive');
+    const seen = new Set();
+    const result = [];
+    for (const line of lines) {
+      const key = ci ? line.toLowerCase() : line;
+      if (!seen.has(key)) { seen.add(key); result.push(line); }
     }
+    if (checked('d-sortOutput')) result.sort((a, b) => a.localeCompare(b));
+    output.value = result.join('\n');
+    stats.textContent = `${originalCount} lines in → ${result.length} unique out (${originalCount - result.length} removed)`;
+  }, 'deduplicated-lines.txt');
 
-    function process() {
-      const opts = {
-        stripProtocol: document.getElementById('s-stripProtocol').checked,
-        stripWww: document.getElementById('s-stripWww').checked,
-        stripPath: document.getElementById('s-stripPath').checked,
-        lowercase: document.getElementById('s-lowercase').checked,
+  // ===================== Email Extractor =====================
+  const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+  wireTool('e', 'emails', (input, output, stats) => {
+    const uniqueOnly = checked('e-uniqueOnly');
+    let matches = input.value.match(EMAIL_REGEX) || [];
+    if (checked('e-lowercase')) matches = matches.map(m => m.toLowerCase());
+    let result = matches;
+    if (uniqueOnly) result = [...new Set(matches)];
+    if (checked('e-sortOutput')) result.sort((a, b) => a.localeCompare(b));
+    output.value = result.join('\n');
+    stats.textContent = `${matches.length} match${matches.length === 1 ? '' : 'es'} found` + (uniqueOnly ? ` · ${result.length} unique` : '');
+  }, 'extracted-emails.txt', 'extracted-emails.csv');
+
+  // ===================== Clean Sub-Domains =====================
+  function cleanLine(raw, opts) {
+    let line = raw.trim();
+    if (!line) return '';
+    if (opts.stripProtocol) line = line.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '');
+    if (opts.stripPath) { line = line.split(/[\/\s?#]/)[0]; line = line.replace(/:\d+$/, ''); }
+    if (opts.stripWww) line = line.replace(/^www\./i, '');
+    line = line.replace(/^[^@]*@/, '');
+    if (opts.lowercase) line = line.toLowerCase();
+    return line.trim();
+  }
+  wireTool('s', 'subdomains', (input, output, stats) => {
+    const opts = { stripProtocol: checked('s-stripProtocol'), stripWww: checked('s-stripWww'), stripPath: checked('s-stripPath'), lowercase: checked('s-lowercase') };
+    const containsEnabled = checked('s-containsEnabled');
+    const containsCase = checked('s-containsCase');
+    const containsWord = document.getElementById('s-containsWord').value.trim();
+    const rawLines = input.value.split(/\r\n|\r|\n/);
+    const originalCount = rawLines.filter(l => l.trim().length > 0).length;
+    let lines = rawLines.map(l => cleanLine(l, opts)).filter(l => l.length > 0);
+    if (containsEnabled && containsWord) {
+      const needle = containsCase ? containsWord : containsWord.toLowerCase();
+      lines = lines.filter(l => (containsCase ? l : l.toLowerCase()).includes(needle));
+    }
+    let result = lines;
+    if (checked('s-uniqueOnly')) result = [...new Set(result)];
+    if (checked('s-sortOutput')) result.sort((a, b) => a.localeCompare(b));
+    output.value = result.join('\n');
+    stats.textContent = `${originalCount} lines in → ${result.length} out` + (containsEnabled && containsWord ? ` · contains "${containsWord}"` : '');
+  }, 'cleaned-subdomains.txt');
+
+  // ===================== Font Generator (Font Style Studio) =====================
+  (function () {
+    'use strict';
+
+  const pick = (src, i) => (typeof src === 'number' ? String.fromCodePoint(src + i) : Array.from(src)[i]);
+  function mk(U, L, D, ex) {
+    return (s) => Array.from(s, (ch) => {
+      if (ex && ex[ch]) return ex[ch];
+      const c = ch.charCodeAt(0);
+      if (ch.length === 1) {
+        if (U != null && c >= 65 && c <= 90) return pick(U, c - 65);
+        if (L != null && c >= 97 && c <= 122) return pick(L, c - 97);
+        if (D != null && c >= 48 && c <= 57) return pick(D, c - 48);
+      }
+      return ch;
+    }).join('');
+  }
+  // grapheme clusters keep Tamil and other combining scripts intact
+  const seg = (s) => (typeof Intl !== 'undefined' && Intl.Segmenter ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s), (x) => x.segment) : Array.from(s));
+  const wrap = (tpl) => (s) => tpl.replace('$', s);
+  const comb = (mark) => (s) => seg(s).map((ch) => (/\s/.test(ch) ? ch : ch + mark)).join('');
+  const FLIPMAP = {
+    a:'ɐ',b:'q',c:'ɔ',d:'p',e:'ǝ',f:'ɟ',g:'ƃ',h:'ɥ',i:'ᴉ',j:'ɾ',k:'ʞ',l:'l',m:'ɯ',n:'u',o:'o',p:'d',q:'b',r:'ɹ',s:'s',t:'ʇ',u:'n',v:'ʌ',w:'ʍ',x:'x',y:'ʎ',z:'z',
+    A:'∀',B:'B',C:'Ɔ',D:'D',E:'Ǝ',F:'Ⅎ',G:'⅁',H:'H',I:'I',J:'ſ',K:'K',L:'˥',M:'W',N:'N',O:'O',P:'Ԁ',Q:'Q',R:'R',S:'S',T:'┴',U:'∩',V:'Λ',W:'M',X:'X',Y:'⅄',Z:'Z',
+    '0':'0','1':'Ɩ','2':'ᄅ','3':'Ɛ','4':'ㄣ','5':'ϛ','6':'9','7':'ㄥ','8':'8','9':'6','.':'˙',',':"'","'":',','?':'¿','!':'¡'
+  };
+  const flip = (s) => seg(s).map((c) => (FLIPMAP[c] !== undefined ? FLIPMAP[c] : c)).reverse().join('');
+  const alt = (s) => { let n = 0; return Array.from(s, (ch) => (/[a-z]/i.test(ch) ? (n++ % 2 ? ch.toLowerCase() : ch.toUpperCase()) : ch)).join(''); };
+  const leet = (s) => Array.from(s, (ch) => ({ a: '4', e: '3', i: '1', o: '0', s: '5', t: '7', A: '4', E: '3', I: '1', O: '0', S: '5', T: '7' })[ch] || ch).join('');
+
+  const ZA = ['\u030d','\u030e','\u0304','\u0305','\u033f','\u0311','\u0306','\u0310','\u0352','\u0357','\u0351','\u0307','\u0308','\u030a','\u0342','\u0343','\u0344','\u034a','\u034b','\u034c'];
+  const ZB = ['\u0316','\u0317','\u0318','\u0319','\u031c','\u031d','\u031e','\u031f','\u0320','\u0324','\u0325','\u0326','\u0329','\u032a','\u032b','\u032c','\u032d','\u032e','\u032f','\u0330','\u0331','\u0339','\u033a','\u033b','\u033c','\u0345','\u0347','\u0348','\u0349','\u034d','\u034e','\u0353','\u0354','\u0355','\u0356','\u0359','\u035a'];
+  const zalgo = (s) => seg(s).map((ch, i) => (/\s/.test(ch) ? ch : ch + ZA[(i * 7) % ZA.length] + ZA[(i * 3 + 5) % ZA.length] + ZB[(i * 5) % ZB.length] + ZB[(i * 11 + 2) % ZB.length])).join('');
+  const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..', m: '--', n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.', s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..', 0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.' };
+  const morse = (s) => s.toLowerCase().split(/\s+/).filter(Boolean).map((w) => Array.from(w).map((c) => MORSE[c] || '').filter(Boolean).join(' ')).join('  /  ');
+  const bytesOf = (s, base, pad) => Array.from(new TextEncoder().encode(s), (b) => b.toString(base).toUpperCase().padStart(pad, '0')).join(' ');
+  const SQUIG = 'ᗩᗷᑕᗪᗴᖴǤᕼIᒍKᒪᗰᑎOᑭQᖇSTᑌᐯᗯ᙭Yᘔ';
+  const RUNIC = 'ᚨᛒᚲᛞᛖᚠᚷᚺᛁᛃᚲᛚᛗᚾᛟᛈᛩᚱᛊᛏᚢᚡᚹᛪᚤᛉ';
+  const KANJI = '卂乃匚刀乇下厶卄工丁长乚从ん口尸㔿尺丂丅凵リ山乂丫乙';
+  const BRAILLE = '⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞⠥⠧⠺⠭⠽⠵';
+  const CURR = '₳฿₵ĐɆ₣₲Ⱨł J₭Ⱡ₥₦Ø₱Q Ɽ$₮Ʉ V₩Ӿ¥Ƶ'.replace(/ /g, '');
+
+  const SCR = { B: 'ℬ', E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ', e: 'ℯ', g: 'ℊ', o: 'ℴ' };
+  const FRK = { C: 'ℭ', H: 'ℌ', I: 'ℑ', R: 'ℜ', Z: 'ℨ' };
+  const DBL = { C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' };
+  const CIRCD = '⓪①②③④⑤⑥⑦⑧⑨';
+  const SMALLCAPS = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ';
+  const SUPL = 'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖᑫʳˢᵗᵘᵛʷˣʸᶻ';
+  const SUPU = 'ᴬᴮᶜᴰᴱᶠᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾQᴿˢᵀᵁⱽᵂˣʸᶻ';
+
+  const SUBL = 'ₐbcdₑfgₕᵢⱼₖₗₘₙₒₚqᵣₛₜᵤᵥwₓyz';
+  const ZM = ['\u0315','\u031b','\u0340','\u0341','\u0358','\u0321','\u0322','\u0327','\u0328','\u0334','\u0335','\u0337'];
+  const rnd = (arr, n) => Array.from({ length: n }, () => arr[Math.floor(Math.random() * arr.length)]).join('');
+  const zalgoRand = (s) => seg(s).map((ch) => (/\s/.test(ch) ? ch : ch + rnd(ZA, 3) + rnd(ZB, 3) + rnd(ZM, 1))).join('');
+
+  // [category, name, fn, color]
+  const STYLES = [
+    ['Serif',   'Bold',               mk(0x1D400, 0x1D41A, 0x1D7CE), '#2457d6'],
+    ['Serif',   'Italic',             mk(0x1D434, 0x1D44E, null, { h: 'ℎ' }), '#2457d6'],
+    ['Serif',   'Bold Italic',        mk(0x1D468, 0x1D482, null), '#2457d6'],
+    ['Fancy',   'Script',             mk(0x1D49C, 0x1D4B6, null, SCR), '#a855f7'],
+    ['Fancy',   'Bold Script',        mk(0x1D4D0, 0x1D4EA, null), '#a855f7'],
+    ['Fancy',   'Fraktur',            mk(0x1D504, 0x1D51E, null, FRK), '#7c3aed'],
+    ['Fancy',   'Bold Fraktur',       mk(0x1D56C, 0x1D586, null), '#7c3aed'],
+    ['Fancy',   'Double-struck',      mk(0x1D538, 0x1D552, 0x1D7D8, DBL), '#0d9488'],
+    ['Sans',    'Sans',               mk(0x1D5A0, 0x1D5BA, 0x1D7E2), '#0ea5e9'],
+    ['Sans',    'Sans Bold',          mk(0x1D5D4, 0x1D5EE, 0x1D7EC), '#0ea5e9'],
+    ['Sans',    'Sans Italic',        mk(0x1D608, 0x1D622, null), '#0ea5e9'],
+    ['Sans',    'Sans Bold Italic',   mk(0x1D63C, 0x1D656, null), '#0ea5e9'],
+    ['Sans',    'Monospace',          mk(0x1D670, 0x1D68A, 0x1D7F6), '#64748b'],
+    ['Sans',    'Fullwidth',          (s) => mk(0xFF21, 0xFF41, 0xFF10)(s).replace(/ /g, '\u3000'), '#64748b'],
+    ['Bubble',  'Circled',            mk(0x24B6, 0x24D0, CIRCD), '#ec4899'],
+    ['Bubble',  'Black Circled',      mk(0x1F150, 0x1F150, null), '#ec4899'],
+    ['Bubble',  'Squared',            mk(0x1F130, 0x1F130, null), '#f59e0b'],
+    ['Bubble',  'Black Squared',      mk(0x1F170, 0x1F170, null), '#f59e0b'],
+    ['Bubble',  'Parenthesized',      mk(0x1F110, 0x249C, null), '#ec4899'],
+    ['Tiny',    'Small Caps',         (s) => mk(null, SMALLCAPS, null)(s.toLowerCase()), '#14b8a6'],
+    ['Tiny',    'Superscript',        mk(SUPU, SUPL, '⁰¹²³⁴⁵⁶⁷⁸⁹'), '#14b8a6'],
+    ['Tiny',    'Wide Spaced',        (s) => seg(s).join(' '), '#14b8a6'],
+    ['Effects', 'Strikethrough',      comb('\u0336'), '#ef4444'],
+    ['Effects', 'Underline',          comb('\u0332'), '#ef4444'],
+    ['Effects', 'Slashed',            comb('\u0338'), '#ef4444'],
+    ['Effects', 'Dotted Below',       comb('\u0323'), '#ef4444'],
+    ['Effects', 'Upside Down',        flip, '#f97316'],
+    ['Effects', 'aLtErNaTe',          alt, '#f97316'],
+    ['Effects', 'Leet',               leet, '#f97316'],
+    ['Effects', 'Overline',           comb('\u0305'), '#ef4444'],
+    ['Effects', 'Double Underline',   comb('\u0333'), '#ef4444'],
+    ['Effects', 'Wavy Underline',     comb('\u0330'), '#ef4444'],
+    ['Effects', 'Cross Above',        comb('\u033d'), '#ef4444'],
+    ['Effects', 'Zalgo Lite',         zalgo, '#dc2626'],
+    ['Effects', 'Reversed',           (s) => seg(s).reverse().join(''), '#f97316'],
+    ['Decor',   'Sparkle',            wrap('✦ $ ✦'), '#eab308'],
+    ['Decor',   'Stars',              wrap('★彡 $ 彡★'), '#eab308'],
+    ['Decor',   'Flourish',           wrap('꧁ $ ꧂'), '#eab308'],
+    ['Decor',   'Brackets',           wrap('『$』'), '#eab308'],
+    ['Decor',   'Wavy',               wrap('~ ~ $ ~ ~'), '#eab308'],
+    ['Decor',   'Hearts',             wrap('♡ $ ♡'), '#eab308'],
+    ['Decor',   'Heart Spaced',       (s) => seg(s).join('♥'), '#eab308'],
+    ['Decor',   'Dot Spaced',         (s) => seg(s).join('·'), '#eab308'],
+    ['Decor',   'Floral',             wrap('✿ $ ✿'), '#eab308'],
+    ['Decor',   'Lightning',          wrap('⚡ $ ⚡'), '#eab308'],
+    ['Decor',   'Crown',              wrap('♛ $ ♛'), '#eab308'],
+    ['Decor',   'Moon',               wrap('☾ $ ☽'), '#eab308'],
+    ['Decor',   'Snow',               wrap('❄ $ ❄'), '#eab308'],
+    ['Decor',   'Arrow Banner',       wrap('»»—  $  —««'), '#eab308'],
+    ['Decor',   'Kawaii',             wrap('(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧ $ ✧ﾟ･: *ヽ(◕ヮ◕ヽ)'), '#eab308'],
+    ['Symbols', 'Squiggle',           (s) => mk(SQUIG, SQUIG, null)(s), '#8b5cf6'],
+    ['Symbols', 'Runic',              (s) => mk(RUNIC, RUNIC, null)(s), '#8b5cf6'],
+    ['Symbols', 'Kanji Style',        (s) => mk(KANJI, KANJI, null)(s), '#8b5cf6'],
+    ['Symbols', 'Currency',           (s) => mk(CURR, CURR, null)(s), '#8b5cf6'],
+    ['Symbols', 'Braille Dots',       (s) => mk(BRAILLE, BRAILLE, null)(s), '#8b5cf6'],
+    ['Code',    'Morse',              morse, '#0ea5e9'],
+    ['Code',    'Binary',             (s) => bytesOf(s, 2, 8), '#22c55e'],
+    ['Code',    'Hex',                (s) => bytesOf(s, 16, 2), '#22c55e'],
+    ['Tiny',    'Subscript',          mk(null, SUBL, '₀₁₂₃₄₅₆₇₈₉'), '#14b8a6'],
+    ['Effects', 'Zalgo Glitch',       zalgoRand, '#dc2626', true]
+  ];
+
+  
+    const $ = (id) => document.getElementById(id);
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cats = ['All'].concat(STYLES.map((x) => x[0]).filter((c, i, a) => a.indexOf(c) === i));
+    let cat = 'All';
+    const cards = [];
+
+    function copy(text, card) {
+      const ok = () => {
+        const t = card.querySelector('.f-cp'); const old = t.textContent;
+        card.classList.add('done'); t.textContent = 'Copied \u2713';
+        setTimeout(() => { card.classList.remove('done'); t.textContent = old; }, 1200);
       };
-      const uniqueOnly = document.getElementById('s-uniqueOnly').checked;
-      const sortOutput = document.getElementById('s-sortOutput').checked;
-      const containsEnabled = document.getElementById('s-containsEnabled').checked;
-      const containsCase = document.getElementById('s-containsCase').checked;
-      let containsWord = document.getElementById('s-containsWord').value.trim();
-
-      const rawLines = input.value.split(/\r\n|\r|\n/);
-      const originalCount = rawLines.filter(l => l.trim().length > 0).length;
-
-      let lines = rawLines.map(l => cleanLine(l, opts)).filter(l => l.length > 0);
-
-      if (containsEnabled && containsWord) {
-        const needle = containsCase ? containsWord : containsWord.toLowerCase();
-        lines = lines.filter(l => {
-          const hay = containsCase ? l : l.toLowerCase();
-          return hay.includes(needle);
-        });
-      }
-
-      let result = lines;
-      if (uniqueOnly) result = [...new Set(result)];
-      if (sortOutput) result.sort((a, b) => a.localeCompare(b));
-
-      output.value = result.join('\n');
-      stats.textContent = `${originalCount} lines in → ${result.length} out` +
-        (containsEnabled && containsWord ? ` · contains "${containsWord}"` : '');
-    }
-
-    document.getElementById('s-processBtn').addEventListener('click', process);
-
-    document.getElementById('s-copyBtn').addEventListener('click', async () => {
-      if (!output.value) return;
-      try {
-        await navigator.clipboard.writeText(output.value);
-        flashButton('s-copyBtn', 'Copied!');
-      } catch (e) {
-        output.select();
-        document.execCommand('copy');
-        flashButton('s-copyBtn', 'Copied!');
-      }
-    });
-
-    document.getElementById('s-downloadBtn').addEventListener('click', () => {
-      if (!output.value) return;
-      downloadBlob(output.value, 'cleaned-subdomains.txt', 'text/plain');
-    });
-
-    document.getElementById('s-clearBtn').addEventListener('click', () => {
-      input.value = '';
-      output.value = '';
-      stats.textContent = '';
-    });
-
-    let debounceTimer;
-    document.querySelectorAll('#page-subdomains input').forEach(el => {
-      el.addEventListener('input', () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(process, 250);
-      });
-      el.addEventListener('change', process);
-    });
-  })();
-
-  // ===================== Font Generator logic =====================
-  (function () {
-    const input = document.getElementById('f-input');
-    const results = document.getElementById('f-results');
-
-    const LOWER = 'abcdefghijklmnopqrstuvwxyz';
-    const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const DIGITS = '0123456789';
-    const BASE = LOWER + UPPER + DIGITS;
-
-    // Verified Unicode Mathematical Alphanumeric + symbol-block lookup tables
-    // (generated from documented code-point offsets, with known "hole" exceptions patched in).
-    const STYLE_MAPS = {
-      'Bold': '𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗',
-      'Italic': '𝑎𝑏𝑐𝑑𝑒𝑓𝑔ℎ𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧𝐴𝐵𝐶𝐷𝐸𝐹𝐺𝐻𝐼𝐽𝐾𝐿𝑀𝑁𝑂𝑃𝑄𝑅𝑆𝑇𝑈𝑉𝑊𝑋𝑌𝑍0123456789',
-      'Bold Italic': '𝒂𝒃𝒄𝒅𝒆𝒇𝒈𝒉𝒊𝒋𝒌𝒍𝒎𝒏𝒐𝒑𝒒𝒓𝒔𝒕𝒖𝒗𝒘𝒙𝒚𝒛𝑨𝑩𝑪𝑫𝑬𝑭𝑮𝑯𝑰𝑱𝑲𝑳𝑴𝑵𝑶𝑷𝑸𝑹𝑺𝑻𝑼𝑽𝑾𝑿𝒀𝒁0123456789',
-      'Script': '𝒶𝒷𝒸𝒹ℯ𝒻ℊ𝒽𝒾𝒿𝓀𝓁𝓂𝓃ℴ𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵0123456789',
-      'Bold Script': '𝓪𝓫𝓬𝓭𝓮𝓯𝓰𝓱𝓲𝓳𝓴𝓵𝓶𝓷𝓸𝓹𝓺𝓻𝓼𝓽𝓾𝓿𝔀𝔁𝔂𝔃𝓐𝓑𝓒𝓓𝓔𝓕𝓖𝓗𝓘𝓙𝓚𝓛𝓜𝓝𝓞𝓟𝓠𝓡𝓢𝓣𝓤𝓥𝓦𝓧𝓨𝓩0123456789',
-      'Fraktur': '𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔ℜ𝔖𝔗𝔘𝔙𝔚𝔛𝔜ℨ0123456789',
-      'Bold Fraktur': '𝖆𝖇𝖈𝖉𝖊𝖋𝖌𝖍𝖎𝖏𝖐𝖑𝖒𝖓𝖔𝖕𝖖𝖗𝖘𝖙𝖚𝖛𝖜𝖝𝖞𝖟𝕬𝕭𝕮𝕯𝕰𝕱𝕲𝕳𝕴𝕵𝕶𝕷𝕸𝕹𝕺𝕻𝕼𝕽𝕾𝕿𝖀𝖁𝖂𝖃𝖄𝖅0123456789',
-      'Double-Struck': '𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ𝟘𝟙𝟚𝟛𝟜𝟝𝟞𝟟𝟠𝟡',
-      'Sans-Serif': '𝖺𝖻𝖼𝖽𝖾𝖿𝗀𝗁𝗂𝗃𝗄𝗅𝗆𝗇𝗈𝗉𝗊𝗋𝗌𝗍𝗎𝗏𝗐𝗑𝗒𝗓𝖠𝖡𝖢𝖣𝖤𝖥𝖦𝖧𝖨𝖩𝖪𝖫𝖬𝖭𝖮𝖯𝖰𝖱𝖲𝖳𝖴𝖵𝖶𝖷𝖸𝖹𝟢𝟣𝟤𝟥𝟦𝟧𝟨𝟩𝟪𝟫',
-      'Sans-Serif Bold': '𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵',
-      'Sans-Serif Italic': '𝘢𝘣𝘤𝘥𝘦𝘧𝘨𝘩𝘪𝘫𝘬𝘭𝘮𝘯𝘰𝘱𝘲𝘳𝘴𝘵𝘶𝘷𝘸𝘹𝘺𝘻𝘈𝘉𝘊𝘋𝘌𝘍𝘎𝘏𝘐𝘑𝘒𝘓𝘔𝘕𝘖𝘗𝘘𝘙𝘚𝘛𝘜𝘝𝘞𝘟𝘠𝘡0123456789',
-      'Sans-Serif Bold Italic': '𝙖𝙗𝙘𝙙𝙚𝙛𝙜𝙝𝙞𝙟𝙠𝙡𝙢𝙣𝙤𝙥𝙦𝙧𝙨𝙩𝙪𝙫𝙬𝙭𝙮𝙯𝘼𝘽𝘾𝘿𝙀𝙁𝙂𝙃𝙄𝙅𝙆𝙇𝙈𝙉𝙊𝙋𝙌𝙍𝙎𝙏𝙐𝙑𝙒𝙓𝙔𝙕0123456789',
-      'Monospace': '𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉𝟶𝟷𝟸𝟹𝟺𝟻𝟼𝟽𝟾𝟿',
-      'Fullwidth': 'ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ０１２３４５６７８９',
-      'Circled': 'ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏ⓪①②③④⑤⑥⑦⑧⑨',
-      'Negative Circled': '🅐🅑🅒🅓🅔🅕🅖🅗🅘🅙🅚🅛🅜🅝🅞🅟🅠🅡🅢🅣🅤🅥🅦🅧🅨🅩🅐🅑🅒🅓🅔🅕🅖🅗🅘🅙🅚🅛🅜🅝🅞🅟🅠🅡🅢🅣🅤🅥🅦🅧🅨🅩0123456789',
-      'Squared': '🄰🄱🄲🄳🄴🄵🄶🄷🄸🄹🄺🄻🄼🄽🄾🄿🅀🅁🅂🅃🅄🅅🅆🅇🅈🅉🄰🄱🄲🄳🄴🄵🄶🄷🄸🄹🄺🄻🄼🄽🄾🄿🅀🅁🅂🅃🅄🅅🅆🅇🅈🅉0123456789',
-      'Negative Squared': '🅰🅱🅲🅳🅴🅵🅶🅷🅸🅹🅺🅻🅼🅽🅾🅿🆀🆁🆂🆃🆄🆅🆆🆇🆈🆉🅰🅱🅲🅳🅴🅵🅶🅷🅸🅹🅺🅻🅼🅽🅾🅿🆀🆁🆂🆃🆄🆅🆆🆇🆈🆉0123456789',
-      'Parenthesized': '⒜⒝⒞⒟⒠⒡⒢⒣⒤⒥⒦⒧⒨⒩⒪⒫⒬⒭⒮⒯⒰⒱⒲⒳⒴⒵⒜⒝⒞⒟⒠⒡⒢⒣⒤⒥⒦⒧⒨⒩⒪⒫⒬⒭⒮⒯⒰⒱⒲⒳⒴⒵0123456789',
-      'Small Caps': 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
-      'Superscript': 'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖqʳˢᵗᵘᵛʷˣʸᶻᴬᴮᶜᴰᴱᶠᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾQᴿˢᵀᵁⱽᵂˣʸᶻ⁰¹²³⁴⁵⁶⁷⁸⁹',
-      'Subscript': 'ₐbcdₑfgₕᵢⱼₖₗₘₙₒₚqᵣₛₜᵤᵥwₓyzABCDEFGHIJKLMNOPQRSTUVWXYZ₀₁₂₃₄₅₆₇₈₉'
-    };
-
-    const STYLES = Object.keys(STYLE_MAPS).map(name => ({ name, map: STYLE_MAPS[name] }));
-
-    function convert(text, map) {
-      let out = '';
-      for (const ch of text) {
-        const idx = BASE.indexOf(ch);
-        if (idx !== -1 && map[idx] !== undefined) out += map[idx];
-        else out += ch;
-      }
-      return out;
-    }
-
-    function upsideDown(text) {
-      const map = {
-        a:'ɐ',b:'q',c:'ɔ',d:'p',e:'ǝ',f:'ɟ',g:'ƃ',h:'ɥ',i:'ᴉ',j:'ɾ',k:'ʞ',l:'l',m:'ɯ',
-        n:'u',o:'o',p:'d',q:'b',r:'ɹ',s:'s',t:'ʇ',u:'n',v:'ʌ',w:'ʍ',x:'x',y:'ʎ',z:'z',
-        A:'∀',B:'B',C:'Ɔ',D:'D',E:'Ǝ',F:'Ⅎ',G:'⅁',H:'H',I:'I',J:'ſ',K:'K',L:'˥',M:'W',
-        N:'N',O:'O',P:'Ԁ',Q:'Q',R:'R',S:'S',T:'┴',U:'∩',V:'Λ',W:'M',X:'X',Y:'⅄',Z:'Z',
-        '0':'0','1':'Ɩ','2':'ᄅ','3':'Ɛ','4':'ㄣ','5':'ϛ','6':'9','7':'ㄥ','8':'8','9':'6',
-        '.':'˙',',':"'","'":',','?':'¿','!':'¡'
-      };
-      return text.split('').reverse().map(c => map[c] !== undefined ? map[c] : c).join('');
-    }
-
-    function strikethrough(text) {
-      return text.split('').map(c => c + '\u0336').join('');
-    }
-
-    function underline(text) {
-      return text.split('').map(c => c + '\u0332').join('');
-    }
-
-    // "Zalgo" glitch text: stacks random combining marks above/below each character.
-    const ZALGO_UP = ['\u030d','\u030e','\u0304','\u0305','\u033f','\u0311','\u0306','\u0310','\u0352','\u0357','\u0351','\u0307','\u0308','\u030a','\u0342','\u0343','\u0344','\u034a','\u034b','\u034c','\u0303','\u0302','\u030c','\u0350','\u0300','\u0301','\u030b','\u030f','\u0312','\u0313','\u0314','\u033d','\u0309'];
-    const ZALGO_DOWN = ['\u0316','\u0317','\u0318','\u0319','\u031c','\u031d','\u031e','\u031f','\u0320','\u0324','\u0325','\u0326','\u0329','\u032a','\u032b','\u032c','\u032d','\u032e','\u032f','\u0330','\u0331','\u0332','\u0333','\u0339','\u033a','\u033b','\u033c','\u0345','\u0347','\u0348','\u0349','\u034d','\u034e','\u0353','\u0354','\u0355','\u0356','\u0359','\u035a'];
-    const ZALGO_MID = ['\u0315','\u031b','\u0340','\u0341','\u0358','\u0321','\u0322','\u0327','\u0328','\u0334','\u0335','\u0336','\u0337','\u0338'];
-
-    function zalgo(text, intensity) {
-      const n = intensity || 3; // marks per category, per character
-      let out = '';
-      for (const ch of text) {
-        out += ch;
-        if (ch === ' ' || ch === '\n') continue;
-        for (let i = 0; i < n; i++) out += ZALGO_UP[Math.floor(Math.random() * ZALGO_UP.length)];
-        for (let i = 0; i < n; i++) out += ZALGO_DOWN[Math.floor(Math.random() * ZALGO_DOWN.length)];
-        for (let i = 0; i < Math.max(1, n - 2); i++) out += ZALGO_MID[Math.floor(Math.random() * ZALGO_MID.length)];
-      }
-      return out;
-    }
-
-    function flashButton(btn) {
-      const original = btn.textContent;
-      btn.textContent = 'Copied!';
-      setTimeout(() => btn.textContent = original, 1100);
-    }
-
-    function copy(text, btn) {
-      navigator.clipboard.writeText(text).then(() => flashButton(btn)).catch(() => {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
+      const fb = () => {
+        const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;min-height:0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); ok(); } catch (e) { /* ignore */ }
         document.body.removeChild(ta);
-        flashButton(btn);
-      });
+      };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, fb); else fb();
     }
 
-    function makeRow(label, text) {
-      const row = document.createElement('div');
-      row.className = 'font-row';
+    STYLES.forEach((st, i) => {
+      const card = document.createElement('div');
+      card.className = 'f-item'; card.tabIndex = 0; card.setAttribute('role', 'button');
+      card.style.setProperty('--i', i % 14); card.style.setProperty('--k', st[3]);
+      const lbl = document.createElement('div'); lbl.className = 'f-lbl';
+      const name = document.createElement('span'); name.textContent = st[1];
+      const acts = document.createElement('span'); acts.className = 'f-acts';
+      const out = document.createElement('div'); out.className = 'f-out';
+      if (st[4]) {
+        const re = document.createElement('button');
+        re.type = 'button'; re.className = 'f-re'; re.textContent = '\u21bb'; re.title = 'Reroll';
+        re.addEventListener('click', (e) => { e.stopPropagation(); out.textContent = $('f-input').value ? st[2]($('f-input').value) : ''; });
+        acts.appendChild(re);
+      }
+      const cp = document.createElement('span'); cp.className = 'f-cp'; cp.textContent = 'Copy';
+      acts.appendChild(cp);
+      lbl.append(name, acts);
+      card.append(lbl, out);
+      const go = () => { if (out.textContent) copy(out.textContent, card); };
+      card.addEventListener('click', go);
+      card.addEventListener('keydown', (e) => { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(); } });
+      $('f-grid').appendChild(card);
+      cards.push({ st, card, out });
+    });
 
-      const l = document.createElement('div');
-      l.className = 'f-label';
-      l.textContent = label;
-
-      const t = document.createElement('div');
-      t.className = 'f-text';
-      t.textContent = text;
-
-      const btn = document.createElement('button');
-      btn.className = 'secondary';
-      btn.textContent = 'Copy';
-      btn.addEventListener('click', () => copy(text, btn));
-
-      row.appendChild(l);
-      row.appendChild(t);
-      row.appendChild(btn);
-      return row;
-    }
+    cats.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'cat-btn'; b.textContent = c; b.setAttribute('aria-pressed', String(c === cat));
+      b.addEventListener('click', () => { cat = c; Array.from($('f-cats').children).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render(); });
+      $('f-cats').appendChild(b);
+    });
 
     function render() {
-      const text = input.value;
-      results.innerHTML = '';
-
-      if (!text) {
-        const empty = document.createElement('div');
-        empty.style.color = 'var(--muted)';
-        empty.style.fontSize = '0.88rem';
-        empty.textContent = 'Type something above to see it in every style.';
-        results.appendChild(empty);
-        return;
-      }
-
-      STYLES.forEach(style => {
-        const converted = convert(text, style.map);
-        results.appendChild(makeRow(style.name, converted));
+      const text = $('f-input').value;
+      $('f-count').textContent = Array.from(text).length + ' characters';
+      $('f-none').hidden = text !== '';
+      cards.forEach((c) => {
+        c.card.hidden = text === '' || (cat !== 'All' && c.st[0] !== cat);
+        c.out.textContent = text === '' ? '' : c.st[2](text);
       });
-
-      results.appendChild(makeRow('Upside Down', upsideDown(text)));
-      results.appendChild(makeRow('Strikethrough', strikethrough(text)));
-      results.appendChild(makeRow('Underline', underline(text)));
-
-      // Zalgo gets its own row with a regenerate button, since it's randomized each time.
-      const zRow = document.createElement('div');
-      zRow.className = 'font-row';
-      const zLabel = document.createElement('div');
-      zLabel.className = 'f-label';
-      zLabel.textContent = 'Zalgo (glitch)';
-      const zText = document.createElement('div');
-      zText.className = 'f-text';
-      zText.textContent = zalgo(text);
-      const zCopyBtn = document.createElement('button');
-      zCopyBtn.className = 'secondary';
-      zCopyBtn.textContent = 'Copy';
-      zCopyBtn.addEventListener('click', () => copy(zText.textContent, zCopyBtn));
-      const zReRollBtn = document.createElement('button');
-      zReRollBtn.className = 'secondary';
-      zReRollBtn.textContent = '↻ Reroll';
-      zReRollBtn.addEventListener('click', () => { zText.textContent = zalgo(text); });
-      zRow.appendChild(zLabel);
-      zRow.appendChild(zText);
-      zRow.appendChild(zReRollBtn);
-      zRow.appendChild(zCopyBtn);
-      results.appendChild(zRow);
     }
-
-    input.addEventListener('input', render);
+    $('f-input').addEventListener('input', render);
     render();
   })();
 </script>
